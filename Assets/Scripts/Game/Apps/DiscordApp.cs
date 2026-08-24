@@ -29,6 +29,9 @@ public class DiscordApp : MonoBehaviour
     RectTransform memberList;
     Text chatTitle;
     Text composerText;
+    Image caret;
+    bool composerFocused;
+    float caretBlink;
     string currentServer;
     string currentChannel;
     DiscordMessageInfo draft;
@@ -119,15 +122,27 @@ public class DiscordApp : MonoBehaviour
         var art = avatar.rectTransform;
         art.anchorMin = new Vector2(0f, 0.5f);
         art.anchorMax = new Vector2(0f, 0.5f);
+        art.pivot = new Vector2(0.5f, 0.5f);
         art.sizeDelta = new Vector2(28f, 28f);
         art.anchoredPosition = new Vector2(22f, 0f);
 
-        var online = UiBuilder.Panel(bar.transform, "Online", Online);
+        var ring = UiBuilder.Panel(avatar.transform, "OnlineRing", new Color(0.14f, 0.15f, 0.16f));
+        ring.raycastTarget = false;
+        var rrt = ring.rectTransform;
+        rrt.anchorMin = new Vector2(0f, 0f);
+        rrt.anchorMax = new Vector2(0f, 0f);
+        rrt.pivot = new Vector2(0.5f, 0.5f);
+        rrt.sizeDelta = new Vector2(11f, 11f);
+        rrt.anchoredPosition = new Vector2(3f, 3f);
+
+        var online = UiBuilder.Panel(avatar.transform, "Online", Online);
+        online.raycastTarget = false;
         var ort = online.rectTransform;
         ort.anchorMin = new Vector2(0f, 0f);
         ort.anchorMax = new Vector2(0f, 0f);
-        ort.sizeDelta = new Vector2(8f, 8f);
-        ort.anchoredPosition = new Vector2(34f, 8f);
+        ort.pivot = new Vector2(0.5f, 0.5f);
+        ort.sizeDelta = new Vector2(7f, 7f);
+        ort.anchoredPosition = new Vector2(3f, 3f);
 
         var name = UiBuilder.Label(bar.transform, "Name", "Flavedo", 14, TextMain, TextAnchor.MiddleLeft);
         name.rectTransform.anchorMin = Vector2.zero;
@@ -161,6 +176,16 @@ public class DiscordApp : MonoBehaviour
         composerText.rectTransform.anchorMax = Vector2.one;
         composerText.rectTransform.offsetMin = new Vector2(12f, 4f);
         composerText.rectTransform.offsetMax = new Vector2(-12f, -4f);
+
+        caret = UiBuilder.Panel(composerText.transform, "Caret", TextMain);
+        caret.raycastTarget = false;
+        var crt = caret.rectTransform;
+        crt.anchorMin = new Vector2(0f, 0.18f);
+        crt.anchorMax = new Vector2(0f, 0.82f);
+        crt.pivot = new Vector2(0f, 0.5f);
+        crt.sizeDelta = new Vector2(1.5f, 0f);
+        crt.anchoredPosition = Vector2.zero;
+        caret.gameObject.SetActive(false);
 
         var scroll = UiBuilder.Scroll(chat, "Messages", out messageList);
         var srt = scroll.GetComponent<RectTransform>();
@@ -348,39 +373,56 @@ public class DiscordApp : MonoBehaviour
             .Distinct()
             .ToList();
 
-        var header = UiBuilder.Label(memberList, "H", "Members — " + names.Count, 13, TextMute, TextAnchor.MiddleLeft);
+        var header = UiBuilder.Label(memberList, "H", "Members  " + names.Count, 13, TextMute, TextAnchor.MiddleLeft);
         var hrt = header.rectTransform;
         hrt.anchorMin = new Vector2(0f, 1f);
         hrt.anchorMax = new Vector2(1f, 1f);
         hrt.pivot = new Vector2(0.5f, 1f);
-        hrt.sizeDelta = new Vector2(0f, 28f);
         hrt.anchoredPosition = Vector2.zero;
+        hrt.sizeDelta = new Vector2(0f, 26f);
         hrt.offsetMin = new Vector2(10f, hrt.offsetMin.y);
+        hrt.offsetMax = new Vector2(-8f, hrt.offsetMax.y);
 
-        float y = -32f;
+        float y = -30f;
         foreach (var person in names)
         {
             var row = UiBuilder.Panel(memberList, person, Color.clear);
+            row.raycastTarget = false;
             var rt = row.rectTransform;
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.sizeDelta = new Vector2(0f, 28f);
             rt.anchoredPosition = new Vector2(0f, y);
+            rt.sizeDelta = new Vector2(0f, 30f);
+            var rowLayout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rowLayout.padding = new RectOffset(8, 6, 4, 4);
+            rowLayout.spacing = 8f;
+            rowLayout.childAlignment = TextAnchor.MiddleLeft;
+            rowLayout.childControlWidth = false;
+            rowLayout.childControlHeight = false;
+            rowLayout.childForceExpandWidth = false;
+            rowLayout.childForceExpandHeight = false;
 
             var avatar = UiBuilder.Panel(row.transform, "A", Color.white);
-            avatar.sprite = AppIconUtil.LoadDiscord(person == "Flavedo" ? "Flavedo" : person);
+            avatar.raycastTarget = false;
+            avatar.sprite = AppIconUtil.LoadDiscord(person);
             avatar.preserveAspect = true;
             var art = avatar.rectTransform;
             art.anchorMin = new Vector2(0f, 0.5f);
             art.anchorMax = new Vector2(0f, 0.5f);
+            art.pivot = new Vector2(0.5f, 0.5f);
             art.sizeDelta = new Vector2(22f, 22f);
-            art.anchoredPosition = new Vector2(18f, 0f);
+            UiBuilder.Layout(avatar, 22f, 22f);
+            UiBuilder.LayoutWidth(avatar, 22f, 22f);
 
-            var label = UiBuilder.Label(row.transform, "N", person, 13, TextMain, TextAnchor.MiddleLeft);
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = new Vector2(36f, 0f);
+            var name = UiBuilder.Label(row.transform, "N", person, 13, TextMain, TextAnchor.MiddleLeft, false);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var nrt = name.rectTransform;
+            nrt.anchorMin = new Vector2(0f, 0.5f);
+            nrt.anchorMax = new Vector2(0f, 0.5f);
+            nrt.pivot = new Vector2(0f, 0.5f);
+            nrt.sizeDelta = new Vector2(120f, 22f);
+            UiBuilder.Layout(name, 22f, 22f);
             y -= 30f;
         }
     }
@@ -426,22 +468,71 @@ public class DiscordApp : MonoBehaviour
 
     public void FocusComposer()
     {
-        RefreshComposer();
+        composerFocused = true;
+        caretBlink = 0f;
+        PlaceCaret();
+        if (caret != null)
+            caret.gameObject.SetActive(true);
+    }
+
+    bool IsWindowFront()
+    {
+        var window = GetComponentInParent<WindowView>();
+        if (window == null || !window.gameObject.activeInHierarchy)
+            return false;
+        return window.transform.parent == null || window.transform.GetSiblingIndex() == window.transform.parent.childCount - 1;
     }
 
     void Update()
     {
-        HandleComposerInput();
+        if (!IsWindowFront())
+        {
+            composerFocused = false;
+            if (caret != null)
+                caret.gameObject.SetActive(false);
+            return;
+        }
+
+        if (!composerFocused && !string.IsNullOrEmpty(Input.inputString))
+            FocusComposer();
+
+        if (composerFocused)
+        {
+            caretBlink += Time.unscaledDeltaTime;
+            if (caret != null)
+                caret.gameObject.SetActive(Mathf.Repeat(caretBlink, 1f) < 0.53f);
+            PlaceCaret();
+            HandleComposerInput();
+        }
+        else if (caret != null)
+            caret.gameObject.SetActive(false);
+    }
+
+    void PlaceCaret()
+    {
+        if (caret == null || composerText == null)
+            return;
+        float x = 0f;
+        if (filledWords > 0)
+        {
+            var settings = composerText.GetGenerationSettings(composerText.rectTransform.rect.size);
+            composerText.cachedTextGenerator.Populate(composerText.text, settings);
+            var chars = new List<UICharInfo>();
+            composerText.cachedTextGenerator.GetCharacters(chars);
+            if (chars.Count > 0)
+            {
+                var last = chars[chars.Count - 1];
+                x = last.cursorPos.x + last.charWidth;
+            }
+            else
+                x = composerText.preferredWidth;
+        }
+        caret.rectTransform.anchoredPosition = new Vector2(Mathf.Max(0f, x + 1f), 0f);
     }
 
     public void HandleComposerInput()
     {
-        if (draft == null || !isActiveAndEnabled)
-            return;
-        var window = GetComponentInParent<WindowView>();
-        if (window == null || !window.gameObject.activeInHierarchy)
-            return;
-        if (window.transform.parent != null && window.transform.GetSiblingIndex() != window.transform.parent.childCount - 1)
+        if (!composerFocused || draft == null || !isActiveAndEnabled)
             return;
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
         {
@@ -459,6 +550,8 @@ public class DiscordApp : MonoBehaviour
             {
                 filledWords++;
                 RefreshComposer();
+                caretBlink = 0f;
+                PlaceCaret();
             }
         }
     }
@@ -481,8 +574,7 @@ public class DiscordApp : MonoBehaviour
             var child = parent.GetChild(i);
             if (keep != null && child.name == keep)
                 continue;
-            child.gameObject.SetActive(false);
-            Destroy(child.gameObject);
+            Object.DestroyImmediate(child.gameObject);
         }
     }
 }

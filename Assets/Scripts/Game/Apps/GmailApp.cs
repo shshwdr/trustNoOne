@@ -112,38 +112,101 @@ public class GmailApp : MonoBehaviour
         int last = 0;
         foreach (Match match in regex.Matches(raw))
         {
-            if (match.Index > last)
-                AddBlock(parent, raw.Substring(last, match.Index - last).Trim(), 18, false);
-
             var href = (match.Groups[1].Value ?? "").Trim();
-            var label = match.Groups[2].Value;
+            var linkLabel = match.Groups[2].Value;
             if (string.IsNullOrEmpty(href))
             {
                 var page = CSVLoader.Instance.FindWebpage(null);
                 href = page != null ? page.url : href;
             }
 
-            var linkBtn = UiBuilder.Button(parent, "Link", Color.clear);
-            linkBtn.GetComponent<Image>().raycastTarget = true;
-            var linkText = UiBuilder.Label(linkBtn.transform, "Text", label, 18, UiBuilder.LinkBlue, TextAnchor.MiddleLeft);
-            StretchText(linkText.rectTransform, 0f);
-            var underline = UiBuilder.Panel(linkBtn.transform, "Underline", UiBuilder.LinkBlue);
-            var urt = underline.rectTransform;
-            urt.anchorMin = new Vector2(0f, 0f);
-            urt.anchorMax = new Vector2(1f, 0f);
-            urt.pivot = new Vector2(0.5f, 0f);
-            urt.sizeDelta = new Vector2(0f, 1.5f);
-            urt.anchoredPosition = new Vector2(0f, 4f);
-            underline.raycastTarget = false;
-            UiBuilder.Layout(linkBtn, 28f, 28f);
-            var captured = href;
-            UiBuilder.BindClick(linkBtn, () => DesktopController.Instance.OpenUrl(captured));
+            string before = raw.Substring(last, match.Index - last).Replace("\r\n", " ").Replace("\n", " ");
+            string after = raw.Substring(match.Index + match.Length);
+            string inlineAfter = "";
+            int take = 0;
+            while (take < after.Length && (char.IsPunctuation(after[take]) || after[take] == ' '))
+                take++;
+            if (take > 0)
+            {
+                inlineAfter = after.Substring(0, take);
+                after = after.Substring(take);
+            }
 
-            last = match.Index + match.Length;
+            string carry = "";
+            before = before.TrimEnd();
+            int space = before.LastIndexOf(' ');
+            if (space > 0)
+            {
+                int space2 = before.LastIndexOf(' ', space - 1);
+                if (space2 >= 0)
+                {
+                    carry = before.Substring(space2 + 1).Trim() + " ";
+                    before = before.Substring(0, space2).TrimEnd();
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(before))
+                AddBlock(parent, before, 18, false);
+            AddLinkRow(parent, carry, linkLabel, href, inlineAfter);
+            last = match.Index + match.Length + take;
         }
 
         if (last < raw.Length)
             AddBlock(parent, raw.Substring(last).Trim(), 18, false);
+    }
+
+    void AddLinkRow(RectTransform parent, string prefix, string linkLabel, string href, string suffix)
+    {
+        var row = UiBuilder.Panel(parent, "LinkRow", Color.clear);
+        row.raycastTarget = false;
+        UiBuilder.Layout(row, 24f, 24f);
+        var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleLeft;
+        layout.spacing = 0f;
+        layout.padding = new RectOffset(0, 0, 0, 0);
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = true;
+
+        if (!string.IsNullOrEmpty(prefix))
+            AddFittedLabel(row.transform, prefix, 18, UiBuilder.TextDark);
+
+        var linkBtn = UiBuilder.Button(row.transform, "Link", Color.clear);
+        var linkText = UiBuilder.Label(linkBtn.transform, "Text", linkLabel, 18, UiBuilder.LinkBlue, TextAnchor.MiddleLeft, false);
+        linkText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        float linkW = Mathf.Max(12f, linkText.preferredWidth);
+        UiBuilder.LayoutWidth(linkBtn, linkW, linkW);
+        UiBuilder.Layout(linkBtn, 22f, 22f);
+        var lrt = linkText.rectTransform;
+        lrt.anchorMin = Vector2.zero;
+        lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = Vector2.zero;
+        lrt.offsetMax = Vector2.zero;
+
+        var underline = UiBuilder.Panel(linkBtn.transform, "Underline", UiBuilder.LinkBlue);
+        underline.raycastTarget = false;
+        var urt = underline.rectTransform;
+        urt.anchorMin = new Vector2(0f, 0f);
+        urt.anchorMax = new Vector2(1f, 0f);
+        urt.pivot = new Vector2(0.5f, 0f);
+        urt.sizeDelta = new Vector2(0f, 1.5f);
+        urt.anchoredPosition = new Vector2(0f, 2f);
+
+        var captured = href;
+        UiBuilder.BindClick(linkBtn, () => DesktopController.Instance.OpenUrl(captured));
+
+        if (!string.IsNullOrEmpty(suffix))
+            AddFittedLabel(row.transform, suffix, 18, UiBuilder.TextDark);
+    }
+
+    static void AddFittedLabel(Transform parent, string text, int size, Color color)
+    {
+        var label = UiBuilder.Label(parent, "T", text, size, color, TextAnchor.MiddleLeft, false);
+        label.horizontalOverflow = HorizontalWrapMode.Overflow;
+        float w = Mathf.Max(8f, label.preferredWidth);
+        UiBuilder.LayoutWidth(label, w, w);
+        UiBuilder.Layout(label, size + 4f, size + 4f);
     }
 
     static void StretchText(RectTransform rt, float pad)
