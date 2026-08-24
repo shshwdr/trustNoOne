@@ -1,0 +1,5 @@
+identifier,text,day,startVisible,completeAction,completeWhen
+start,check Gmail,1,1,addTodo_join,openGmailContent_brackeys
+join,join Brackeys jam,1,,addTodo_teammate|addTodo_clippet,joinBrackeys
+teammate,find teammates,1,,endDay,discordSend_4
+clippet,check Clippet,1,,,finishDialogue_start
