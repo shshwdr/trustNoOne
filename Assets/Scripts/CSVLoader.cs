@@ -136,6 +136,7 @@ public class AbnormalInfo
     public string identifier;
     public string clippet;
     public int day;
+    public string hint;
 
     public string Key => type + "|" + identifier + "|" + day;
 }

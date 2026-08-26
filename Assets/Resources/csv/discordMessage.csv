@@ -43,21 +43,22 @@ I mostly compose in the retro and orchestral style, but already experienced with
 31,f_general,MatheusComposer,What's the plan for the jam? We are kind of late now.,,,,,,,,,,,
 32,f_general,me,"Yeah, let's discuss about the theme, Trust no one, kind of a too narrative theme, any idea do you have?","Yeah, let's discuss about the theme",,,,31,,,,3,,
 33,f_general,Rowan.A(ZxLi),I'm trying to <a=www.google.com/search?q=Trust_no_one> research </a>and expand my knowledge on this topic.,,,,,32,,,,,,
-34,f_general,me,"simplest idea(and I assume there will be a lot people do it) (and I think it requires quite a lot art) is a rule based find difference game, like https://store.steampowered.com/app/3180070/No_Im_not_a_Human/ or paper please. you need to find out who is a lier among other ""normal"" human. we can do this but would need to think a very good background setting",simplest idea of rule based game,,,,33,web,https://store.steampowered.com/app/239030/Papers_Please/|https://store.steampowered.com/app/3180070/No_Im_not_a_Human/,,,,
+34,f_general,me,"simplest idea(and I assume there will be a lot people do it) (and I think it requires quite a lot art) is a rule based find difference game, like No I'm not a human or paper please. you need to find out who is a lier among other ""normal"" human. we can do this but would need to think a very good background setting",simplest idea of rule based game,,,,33,web,https://store.steampowered.com/app/239030/Papers_Please/|https://store.steampowered.com/app/3180070/No_Im_not_a_Human/,,,,
 35,f_general,MatheusComposer,Let's not forget this other meaning of the word.,,,,meaning,34,,,,,,
 36,f_general,Clippet,Oh this is a really good idea,,,,,35,,,,,,noMember
 37,f_general,Rowan.A(ZxLi),"Personally, I prefer this finance-related concept. Maybe it's because of my background in the arts? Topics related to property and credit strike me as more unusual. It's the kind of thing that would make me want to click on it and take a closer look.",,,,,36,,,,,,
 38,f_general,me,Cool! Though I'm not familiar with Legal and Financial stuff,,,,,37,,,,,,
-39,f_general,me,"another idea of a logic game:
+disabled,f_general,me,"another idea of a logic game:
 you are a insurance in a Sword and Sorcery world. a adventure team die in the dungeon and you need to listen to what they say and find out who can get paid and who is lier. kind of like Demon Bluff or Mimic Logic
-concern: need to define the rule carefully ",another idea of a logic game,,,,38,,,,,,
-40,f_general,Rowan.A(ZxLi),"Hey, could “dont trust your AI friend” be a possible idea? 
+concern: need to define the rule carefully ",another idea of a logic game,,,,,,,,,,
+disabled,f_general,Rowan.A(ZxLi),"Hey, could “dont trust your AI friend” be a possible idea? 
 Since being fooled by AI-generated nonsense is a trendy meme and phenomenon these days, and we are indeed becoming increasingly reliant on AI, what if our story were set against a backdrop where “AI is used on a larger scale but isn't honest, so nothing can be trusted anymore”? But this is just a random thought—I don't have a particularly detailed plan yet.",,,,,39,,,,,,
-41,f_general,me,sure. But since we don't have a writer I'd suggest not making a full narrative game,Sure but we dont have a writer,,,,40,,,,,,
-42,f_general,me,"or dispatch game like This Is the Police or https://store.steampowered.com/app/3674060?snr=5000_5100__, but you are trying to dispatch people to deceive others",,,,,41,,,,,,
-43,f_general,MatheusComposer,I like the This is the Police mechanics a lot. But it can become boring without a good narrative,,,,,42,,,,,,
-44,f_general,Rowan.A(ZxLi),,,,,preview1-large_0,43,,,,,,
-45,f_general,MatheusComposer,How the find bugs part work? I was thinking about anomaly games. In some of them you have tools to say the exact problem the level has,,,,,44,,,,,,
+disabled,f_general,me,sure. But since we don't have a writer I'd suggest not making a full narrative game,Sure but we dont have a writer,,,,40,,,,,,
+disabled,f_general,me,"or dispatch game like This Is the Police or https://store.steampowered.com/app/3674060?snr=5000_5100__, but you are trying to dispatch people to deceive others",,,,,41,,,,,,
+disabled,f_general,MatheusComposer,I like the This is the Police mechanics a lot. But it can become boring without a good narrative,,,,,42,,,,,,
+disabled,f_general,Rowan.A(ZxLi),,,,,preview1-large_0,43,,,,,,
+disabled,f_general,MatheusComposer,How the find bugs part work?,,,,,,,,,,,
+45_,f_general,MatheusComposer,I was thinking about anomaly games. In some of them you have tools to say the exact problem the level has,,,,,38,,,,,,
 46,f_general,MatheusComposer,Actually anomaly games is a kind of don't trust no one. And we don't need to make a horror game,,,,,45,,,,,,
 47,f_general,Rowan.A(ZxLi),What are anomaly games,,,,,46,,,,,,
 48,f_general,MatheusComposer,Better explanation that I could do haha,,,,meaning2,47,,,,,,

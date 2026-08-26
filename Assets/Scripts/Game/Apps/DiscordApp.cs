@@ -868,7 +868,7 @@ public class DiscordApp : MonoBehaviour
                 firstUrl = url;
             if (string.IsNullOrEmpty(label))
                 label = url;
-            return $"<color=#5B8CFF><u>{label}</u></color>";
+            return $"<color=#5B8CFF>{label}</color>";
         });
         body.supportRichText = true;
         body.text = display;

@@ -8,6 +8,7 @@ addArtist,find artist for the jam,2,1,,discordFinish_28,
 addComposer,find composer for the jam,2,1,,discordFinish_22,
 clippetAbnomal2,find abnormal for clippet({0}/{1}),2,,,,clippet_day2
 turnoff2,turn off computer,2,,,,allOther
-discussIdea,discuss ideas,3,1,,,
+discussIdea,discuss ideas,3,1,,discordFinish_34,
 searchIdeas,search ideas,3,,,discordFinish_34,discordMessage_33
-turnoff3,turn off computer,3,1,,,allOther
+clippetAbnomal3,find abnormal for clippet({0}/{1}),3,1,,,
+turnoff3,turn off computer,3,,,,allOther

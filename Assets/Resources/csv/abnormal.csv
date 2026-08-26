@@ -1,7 +1,7 @@
-type,identifier,clippet,day
-discordImage,horror,Oh a horror image for a cute game? Interesting.,2
-discordMessage,14,"They seems want to get your bank account, dangerous.",2
-discordAudio,scream,"a peaceful scream, I see. ",2
-discordMessage2,36,I'm in your discord? Does not look right.,3
-paperPleaseBuy,,This buy button is definitely not correct,3
-notHumanReview,,This review looks suspicious,3
+type,identifier,clippet,day,hint
+discordImage,horror,Oh a horror image for a cute game? Interesting.,2,Check images from pixixt
+discordMessage,14,"They seems want to get your bank account, dangerous.",2,Check audio from breq_uhh
+discordAudio,scream,"a peaceful scream, I see. ",2,Check message from Tess
+discordMessage2,36,I'm in your discord? Does not look right.,3,Check messages in Brackeys 2026
+paperPleaseBuy,,This buy button is definitely not correct,3,Check Paper please steam page
+notHumanReview,,This review looks suspicious,3,Check No Im Not a Human steam page

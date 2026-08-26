@@ -342,6 +342,33 @@ public class GameState : Singleton<GameState>
         return n;
     }
 
+    public bool AllAbnormalsFoundToday()
+    {
+        int total = 0;
+        int found = 0;
+        foreach (var info in CSVLoader.Instance.abnormalList)
+        {
+            if (!AbnormalDayMatches(info, currentDay))
+                continue;
+            total++;
+            if (foundAbnormals.Contains(info.Key))
+                found++;
+        }
+        return total > 0 && found >= total;
+    }
+
+    public AbnormalInfo FindFirstUnfoundAbnormal()
+    {
+        foreach (var info in CSVLoader.Instance.abnormalList)
+        {
+            if (!AbnormalDayMatches(info, currentDay))
+                continue;
+            if (!foundAbnormals.Contains(info.Key))
+                return info;
+        }
+        return null;
+    }
+
     public InspectResult HandleAbnormalTarget(string type, string identifier)
     {
         if (!AbnormalInspectArmed)

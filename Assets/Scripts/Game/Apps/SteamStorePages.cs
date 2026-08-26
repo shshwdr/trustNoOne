@@ -42,30 +42,36 @@ public static class SteamPapersPleasePage
     {
         var bar = UiBuilder.Panel(parent, "BuyBar", BuyBar);
         UiBuilder.Layout(bar, 56f, 56f);
+        bar.raycastTarget = true;
+
         var title = UiBuilder.Label(bar.transform, "BuyTitle", "Buy Trust No One", 18, Color.white, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
+        title.raycastTarget = false;
         var trt = title.rectTransform;
         trt.anchorMin = new Vector2(0f, 0f);
         trt.anchorMax = new Vector2(1f, 1f);
         trt.offsetMin = new Vector2(14f, 0f);
         trt.offsetMax = new Vector2(-210f, 0f);
 
-        var buyHit = UiBuilder.Panel(bar.transform, "BuyHit", new Color(0f, 0f, 0f, 0.55f));
-        var hitRt = buyHit.rectTransform;
-        hitRt.anchorMin = new Vector2(1f, 0.5f);
-        hitRt.anchorMax = new Vector2(1f, 0.5f);
-        hitRt.pivot = new Vector2(1f, 0.5f);
-        hitRt.sizeDelta = new Vector2(200f, 40f);
-        hitRt.anchoredPosition = new Vector2(-10f, 0f);
+        var priceBox = UiBuilder.Panel(bar.transform, "PriceBox", new Color(0f, 0f, 0f, 0.55f));
+        priceBox.raycastTarget = false;
+        var priceRt = priceBox.rectTransform;
+        priceRt.anchorMin = new Vector2(1f, 0.5f);
+        priceRt.anchorMax = new Vector2(1f, 0.5f);
+        priceRt.pivot = new Vector2(1f, 0.5f);
+        priceRt.sizeDelta = new Vector2(200f, 40f);
+        priceRt.anchoredPosition = new Vector2(-10f, 0f);
 
-        var price = UiBuilder.Label(buyHit.transform, "Price", "$999999", 16, Color.white, TextAnchor.MiddleLeft);
+        var price = UiBuilder.Label(priceBox.transform, "Price", "$999999", 16, Color.white, TextAnchor.MiddleLeft);
+        price.raycastTarget = false;
         var prt = price.rectTransform;
         prt.anchorMin = new Vector2(0f, 0f);
         prt.anchorMax = new Vector2(0.45f, 1f);
         prt.offsetMin = new Vector2(10f, 0f);
         prt.offsetMax = Vector2.zero;
 
-        var btn = UiBuilder.Panel(buyHit.transform, "Btn", GreenBtn);
+        var btn = UiBuilder.Panel(priceBox.transform, "Btn", GreenBtn);
+        btn.raycastTarget = false;
         var brt = btn.rectTransform;
         brt.anchorMin = new Vector2(0.45f, 0f);
         brt.anchorMax = new Vector2(1f, 1f);
@@ -73,9 +79,10 @@ public static class SteamPapersPleasePage
         brt.offsetMax = Vector2.zero;
         var btnLabel = UiBuilder.Label(btn.transform, "L", "Buy", 16, Color.white, TextAnchor.MiddleCenter);
         btnLabel.fontStyle = FontStyle.Bold;
+        btnLabel.raycastTarget = false;
         SteamPageUtil.Fill(btnLabel.rectTransform);
 
-        var inspect = buyHit.gameObject.AddComponent<DiscordInspectTarget>();
+        var inspect = bar.gameObject.AddComponent<DiscordInspectTarget>();
         inspect.Bind("paperPleaseBuy", "");
     }
 }
@@ -173,6 +180,7 @@ public static class SteamNoHumanPage
     {
         var box = UiBuilder.Panel(parent, "Reviews", new Color(0.15f, 0.18f, 0.21f));
         UiBuilder.Layout(box, 150f, 150f);
+        box.raycastTarget = true;
         var v = box.gameObject.AddComponent<VerticalLayoutGroup>();
         v.padding = new RectOffset(12, 12, 10, 10);
         v.spacing = 8f;
@@ -183,15 +191,18 @@ public static class SteamNoHumanPage
 
         var h = UiBuilder.Label(box.transform, "H", "Reviews", 18, Color.white, TextAnchor.MiddleLeft);
         h.fontStyle = FontStyle.Bold;
+        h.raycastTarget = false;
         UiBuilder.Layout(h, 24f, 24f);
         var summary = UiBuilder.Label(box.transform, "Sum", "Overwhelmingly Positive (95% of 611)", 14, new Color(0.42f, 0.73f, 0.28f), TextAnchor.MiddleLeft, true);
+        summary.raycastTarget = false;
         UiBuilder.Layout(summary, 22f, 22f);
 
-        var review = UiBuilder.Label(box.transform, "Doomed", "WHEN YOU LOOK AT THIS PAGE, IT IS TOO LATE, YOU ARE DOOMED", 16, Color.white, TextAnchor.UpperLeft, true);
+        var review = UiBuilder.Label(box.transform, "Doomed", "WHEN YOU LOOK AT THIS PAGE, IT IS TOO LATE, YOU ARE DOOMED", 16, new Color(0.95f, 0.18f, 0.18f), TextAnchor.UpperLeft, true);
         review.fontStyle = FontStyle.Bold;
-        review.raycastTarget = true;
+        review.raycastTarget = false;
         UiBuilder.Layout(review, 70f, 70f);
-        var inspect = review.gameObject.AddComponent<DiscordInspectTarget>();
+
+        var inspect = box.gameObject.AddComponent<DiscordInspectTarget>();
         inspect.Bind("notHumanReview", "");
     }
 }
