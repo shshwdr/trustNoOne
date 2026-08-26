@@ -20,9 +20,13 @@ public class TodoInfo
     public bool startVisible;
     public List<string> completeAction = new List<string>();
     public List<string> completeWhen = new List<string>();
+    public List<string> startWhen = new List<string>();
 
     public List<string> CompleteWhenFlags => Clean(completeWhen);
     public List<string> CompleteActions => Clean(completeAction);
+    public List<string> StartWhenFlags => Clean(startWhen);
+    public bool StartWhenAllOther => StartWhenFlags.Contains("allOther");
+    public bool IsClippetAbnormalTodo => !string.IsNullOrEmpty(identifier) && identifier.StartsWith("clippetAbnomal");
 
     static List<string> Clean(List<string> raw)
     {
@@ -67,9 +71,81 @@ public class DiscordMessageInfo
     public string identifier;
     public string channel;
     public string sender;
+    public string input;
     public string message;
+    public string attachment;
+    public List<string> image = new List<string>();
+    public List<string> audio = new List<string>();
+    public List<string> visibleAfterMessage = new List<string>();
+    public string visibleAfterOtherType;
+    public List<string> visibleAfterOtherIdentifier = new List<string>();
     public string time;
-    public string visibleAt;
+    public int visibleDay;
+    public float delay;
+    public string special;
+
+    public int VisibleDay => visibleDay;
+
+    public bool IsNoMember
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(special))
+                return false;
+            var s = special.Trim();
+            return s.Equals("noMember", System.StringComparison.OrdinalIgnoreCase)
+                || s.Equals("noMemeber", System.StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Text the player types in the composer. Falls back to message when input is empty.</summary>
+    public string ComposerInput =>
+        !string.IsNullOrWhiteSpace(input) ? input : (message ?? "");
+
+    public float DelaySeconds
+    {
+        get
+        {
+            if (sender == "me")
+                return 0f;
+            if (delay > 0f)
+                return delay;
+            if (VisibleAfterMessages.Count > 0 || HasVisibleAfterOther)
+                return GameConfig.Instance.defaultDiscordFollowUpDelay;
+            return 0f;
+        }
+    }
+    public List<string> Images => CleanNames(image);
+    public List<string> Audios => CleanNames(audio);
+    public List<string> VisibleAfterMessages => CleanNames(visibleAfterMessage);
+    public List<string> VisibleAfterOtherIdentifiers => CleanNames(visibleAfterOtherIdentifier);
+    public bool HasVisibleAfterOther =>
+        !string.IsNullOrWhiteSpace(visibleAfterOtherType) && VisibleAfterOtherIdentifiers.Count > 0;
+
+    static List<string> CleanNames(List<string> raw)
+    {
+        if (raw == null)
+            return new List<string>();
+        return raw.Where(s => !string.IsNullOrWhiteSpace(s) && s != "0").Select(s => s.Trim()).ToList();
+    }
+}
+
+public class AbnormalInfo
+{
+    public string type;
+    public string identifier;
+    public string clippet;
+    public int day;
+
+    public string Key => type + "|" + identifier + "|" + day;
+}
+
+public class ClippetLine
+{
+    public string identifier;
+    public string text;
+    public bool isEnd;
+    public List<string> action = new List<string>();
 }
 
 public class CSVLoader : Singleton<CSVLoader>
@@ -90,6 +166,10 @@ public class CSVLoader : Singleton<CSVLoader>
     public List<DiscordChannelInfo> discordChannels = new List<DiscordChannelInfo>();
     public List<DiscordMessageInfo> discordMessages = new List<DiscordMessageInfo>();
     public Dictionary<string, DiscordMessageInfo> discordMessageMap = new Dictionary<string, DiscordMessageInfo>();
+
+    public List<ClippetLine> clippetLines = new List<ClippetLine>();
+    public List<AbnormalInfo> abnormalList = new List<AbnormalInfo>();
+    public Dictionary<int, int> abnormalTotalByDay = new Dictionary<int, int>();
 
     bool inited;
 
@@ -119,14 +199,74 @@ public class CSVLoader : Singleton<CSVLoader>
         }
 
         webpageList = CsvUtil.LoadObjects<WebpageInfo>("webpage");
+        webpageInfoMap.Clear();
         foreach (var info in webpageList)
+        {
+            if (info.url != null)
+                info.url = info.url.Trim();
+            if (string.IsNullOrWhiteSpace(info.url))
+                continue;
             webpageInfoMap[info.url] = info;
+        }
 
         discordServers = CsvUtil.LoadObjects<DiscordServerInfo>("discord");
         discordChannels = CsvUtil.LoadObjects<DiscordChannelInfo>("discordChannel");
-        discordMessages = CsvUtil.LoadObjects<DiscordMessageInfo>("discordMessage");
+        foreach (var channel in discordChannels)
+            channel.visibleAtBeginning = true;
+        discordMessages = CsvUtil.LoadObjects<DiscordMessageInfo>("discordMessage")
+            .Where(info => !string.IsNullOrWhiteSpace(info.identifier))
+            .ToList();
         foreach (var info in discordMessages)
+        {
+            if (info.image == null)
+                info.image = new List<string>();
+            if (info.audio == null)
+                info.audio = new List<string>();
+            if (info.visibleAfterMessage == null)
+                info.visibleAfterMessage = new List<string>();
+            if (info.visibleAfterOtherIdentifier == null)
+                info.visibleAfterOtherIdentifier = new List<string>();
+            if (!string.IsNullOrWhiteSpace(info.input) && info.sender != "me")
+                Debug.LogError($"discordMessage '{info.identifier}': input only allowed when sender is me (got '{info.sender}')");
             discordMessageMap[info.identifier] = info;
+        }
+
+        clippetLines = CsvUtil.LoadObjects<ClippetLine>("clippet");
+        string currentDialogue = "";
+        foreach (var line in clippetLines)
+        {
+            if (!string.IsNullOrWhiteSpace(line.identifier))
+                currentDialogue = line.identifier.Trim();
+            else
+                line.identifier = currentDialogue;
+        }
+
+        abnormalList = CsvUtil.LoadObjects<AbnormalInfo>("abnormal");
+        abnormalTotalByDay.Clear();
+        foreach (var info in abnormalList)
+        {
+            if (!abnormalTotalByDay.ContainsKey(info.day))
+                abnormalTotalByDay[info.day] = 0;
+            abnormalTotalByDay[info.day]++;
+        }
+    }
+
+    public List<ClippetLine> GetClippetDialogue(string id)
+    {
+        var list = new List<ClippetLine>();
+        foreach (var line in clippetLines)
+        {
+            if (line.identifier != id)
+            {
+                if (list.Count > 0)
+                    break;
+                continue;
+            }
+            list.Add(line);
+            if (line.isEnd)
+                break;
+        }
+        return list;
     }
 
     public AppInfo GetApp(string id)
@@ -139,8 +279,14 @@ public class CSVLoader : Singleton<CSVLoader>
     {
         if (string.IsNullOrWhiteSpace(url))
             return webpageList.Count > 0 ? webpageList[0] : null;
+        url = url.Trim();
         if (webpageInfoMap.TryGetValue(url, out var info))
             return info;
+        foreach (var kv in webpageInfoMap)
+        {
+            if (string.Equals(kv.Key.TrimEnd('/'), url.TrimEnd('/'), System.StringComparison.OrdinalIgnoreCase))
+                return kv.Value;
+        }
         return null;
     }
 }

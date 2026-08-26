@@ -5,13 +5,12 @@ using UnityEngine.UI;
 public class WebApp : MonoBehaviour
 {
     public const string BlankUrl = "about:blank";
+    public const string HistoryUrl = "history";
 
     RectTransform root;
     Text addressText;
     RectTransform pageHost;
-    GameObject historyPanel;
-    readonly List<string> history = new List<string>();
-    string currentUrl = BlankUrl;
+    string currentUrl = HistoryUrl;
 
     public void Build(RectTransform content)
     {
@@ -29,7 +28,7 @@ public class WebApp : MonoBehaviour
         histRt.anchoredPosition = new Vector2(-6f, 0f);
         UiBuilder.Label(histBtn.transform, "Label", "History", 16, UiBuilder.TextDark, TextAnchor.MiddleCenter);
         StretchFill(histBtn.transform.Find("Label").GetComponent<RectTransform>());
-        UiBuilder.BindClick(histBtn, ToggleHistory);
+        UiBuilder.BindClick(histBtn, ShowHistoryPage);
 
         var addrBg = UiBuilder.Panel(toolbar.transform, "AddressBg", Color.white);
         var addrRt = addrBg.rectTransform;
@@ -50,30 +49,25 @@ public class WebApp : MonoBehaviour
         UiBuilder.AnchorFillBelow(hostImg.rectTransform, 40f);
         pageHost = hostImg.rectTransform;
 
-        ShowBlank();
+        ShowHistoryPage();
     }
 
     public void ResetToInitial()
     {
-        HideHistory();
-        Navigate(BlankUrl, addHistory: false);
+        ShowHistoryPage();
     }
 
     public void Navigate(string url, bool addHistory = true)
     {
-        if (string.IsNullOrWhiteSpace(url))
-            url = BlankUrl;
+        if (string.IsNullOrWhiteSpace(url) || url == HistoryUrl || url == BlankUrl)
+        {
+            ShowHistoryPage();
+            return;
+        }
 
         currentUrl = url;
         addressText.text = url;
         ClearHost();
-        HideHistory();
-
-        if (url == BlankUrl)
-        {
-            ShowBlank();
-            return;
-        }
 
         var page = CSVLoader.Instance.FindWebpage(url);
         if (page == null)
@@ -84,66 +78,29 @@ public class WebApp : MonoBehaviour
 
         addressText.text = page.url;
         if (addHistory)
-            Remember(page.url);
+            GameState.Instance.RememberVisit(page.url);
         BuildPage(page);
     }
 
-    void Remember(string url)
+    public void ShowHistoryPage()
     {
-        history.Remove(url);
-        history.Insert(0, url);
-    }
+        currentUrl = HistoryUrl;
+        addressText.text = "History";
+        ClearHost();
 
-    void BuildPage(WebpageInfo page)
-    {
-        if (page.prefab == "brackeysFake")
-            BrackeysFakePage.Build(pageHost);
-        else
-            ShowUnavailable(page.url);
-    }
+        var scroll = UiBuilder.Scroll(pageHost, "HistoryList", out var content);
+        UiBuilder.Stretch(scroll.GetComponent<RectTransform>());
+        scroll.GetComponent<Image>().color = Color.clear;
 
-    void ShowBlank()
-    {
-        currentUrl = BlankUrl;
-        addressText.text = "";
-        var label = UiBuilder.Label(pageHost, "Blank", "New tab", 22, new Color(0.5f, 0.5f, 0.5f), TextAnchor.MiddleCenter);
-        StretchFill(label.rectTransform);
-    }
+        var title = UiBuilder.Label(content, "Title", "History", 20, UiBuilder.TextDark, TextAnchor.MiddleLeft);
+        title.fontStyle = FontStyle.Bold;
+        UiBuilder.Layout(title, 32f, 32f);
 
-    void ShowUnavailable(string url)
-    {
-        var label = UiBuilder.Label(pageHost, "Missing", "This page is not available\n" + url, 18, UiBuilder.TextDark, TextAnchor.MiddleCenter, true);
-        StretchFill(label.rectTransform);
-    }
-
-    void ToggleHistory()
-    {
-        if (historyPanel != null)
-        {
-            HideHistory();
-            return;
-        }
-
-        var panel = UiBuilder.Panel(root, "HistoryPanel", new Color(1f, 1f, 1f, 0.97f));
-        historyPanel = panel.gameObject;
-        var rt = panel.rectTransform;
-        rt.anchorMin = new Vector2(1f, 1f);
-        rt.anchorMax = new Vector2(1f, 1f);
-        rt.pivot = new Vector2(1f, 1f);
-        rt.anchoredPosition = new Vector2(-8f, -44f);
-        rt.sizeDelta = new Vector2(320f, 220f);
-
-        var title = UiBuilder.Label(panel.transform, "Title", "History", 18, UiBuilder.TextDark, TextAnchor.MiddleLeft);
-        UiBuilder.AnchorFillWidth(title.rectTransform, 0f, 32f);
-        title.rectTransform.offsetMin = new Vector2(8f, title.rectTransform.offsetMin.y);
-
-        var scroll = UiBuilder.Scroll(panel.transform, "List", out var content);
-        UiBuilder.AnchorFillBelow(scroll.GetComponent<RectTransform>(), 32f);
-
+        var history = GameState.Instance.BrowserHistory;
         if (history.Count == 0)
         {
-            var empty = UiBuilder.Label(content, "Empty", "No pages yet", 16, new Color(0.45f, 0.45f, 0.45f), TextAnchor.UpperLeft);
-            UiBuilder.Layout(empty, 28f, 28f);
+            var empty = UiBuilder.Label(content, "Empty", "No pages yet. Open a link to start browsing.", 16, new Color(0.45f, 0.45f, 0.45f), TextAnchor.UpperLeft, true);
+            UiBuilder.Layout(empty, 40f, 40f);
             return;
         }
 
@@ -160,12 +117,24 @@ public class WebApp : MonoBehaviour
         }
     }
 
-    void HideHistory()
+    void BuildPage(WebpageInfo page)
     {
-        if (historyPanel == null)
-            return;
-        Destroy(historyPanel);
-        historyPanel = null;
+        if (page.prefab == "brackeysFake")
+            BrackeysFakePage.Build(pageHost);
+        else if (page.prefab == "google")
+            GoogleTrustSearchPage.Build(pageHost, this);
+        else if (page.prefab == "paperPlease")
+            SteamPapersPleasePage.Build(pageHost);
+        else if (page.prefab == "notHuman")
+            SteamNoHumanPage.Build(pageHost);
+        else
+            ShowUnavailable(page.url);
+    }
+
+    void ShowUnavailable(string url)
+    {
+        var label = UiBuilder.Label(pageHost, "Missing", "This page is not available\n" + url, 18, UiBuilder.TextDark, TextAnchor.MiddleCenter, true);
+        StretchFill(label.rectTransform);
     }
 
     void ClearHost()

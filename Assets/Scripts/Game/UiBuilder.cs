@@ -182,6 +182,21 @@ public static class UiBuilder
         return le;
     }
 
+    public static Image UnreadDot(Transform parent, float size, Vector2 inset)
+    {
+        var dot = Panel(parent, "Unread", new Color(0.94f, 0.18f, 0.22f));
+        dot.sprite = AppIconUtil.Circle();
+        dot.preserveAspect = true;
+        dot.raycastTarget = false;
+        var rt = dot.rectTransform;
+        rt.anchorMin = new Vector2(1f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(1f, 0f);
+        rt.sizeDelta = new Vector2(size, size);
+        rt.anchoredPosition = inset;
+        return dot;
+    }
+
     public static void BindClick(Button button, UnityAction action)
     {
         button.onClick.RemoveAllListeners();

@@ -68,6 +68,8 @@ public class WindowView : MonoBehaviour
 
     public void Close()
     {
+        if (GameState.Instance.AbnormalInspectArmed)
+            return;
         DesktopController.Instance.CloseApp(AppId);
     }
 

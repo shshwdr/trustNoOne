@@ -28,10 +28,153 @@ public static class AppIconUtil
         return MakeLetter(key, ColorFromName(key));
     }
 
+    public static Sprite LoadDiscordImage(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return null;
+        key = key.Trim();
+        var sprite = Resources.Load<Sprite>("discordImage/" + key);
+        if (sprite != null)
+            return sprite;
+
+        // Multiple sprite sheet: CSV key "preview1-large_1" → sheet "preview1-large", sprite name "preview1-large_1"
+        int underscore = key.LastIndexOf('_');
+        if (underscore > 0)
+        {
+            string sheet = key.Substring(0, underscore);
+            var all = Resources.LoadAll<Sprite>("discordImage/" + sheet);
+            if (all != null)
+            {
+                for (int i = 0; i < all.Length; i++)
+                {
+                    if (all[i] != null && all[i].name == key)
+                        return all[i];
+                }
+            }
+        }
+
+        var tex = Resources.Load<Texture2D>("discordImage/" + key);
+        if (tex != null)
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        return null;
+    }
+
+    public static Sprite LoadWebImage(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return null;
+        key = key.Trim();
+        var sprite = Resources.Load<Sprite>("webImage/" + key);
+        if (sprite != null)
+            return sprite;
+        var tex = Resources.Load<Texture2D>("webImage/" + key);
+        if (tex != null)
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        return null;
+    }
+
+    static Sprite circleSprite;
+    static Sprite pillSprite;
+    static Sprite speakerSprite;
+
+    public static Sprite Speaker()
+    {
+        if (speakerSprite != null)
+            return speakerSprite;
+        const int s = 32;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color[s * s];
+        for (int i = 0; i < pixels.Length; i++)
+            pixels[i] = Color.clear;
+        for (int y = 10; y <= 21; y++)
+        {
+            for (int x = 4; x <= 10; x++)
+                pixels[y * s + x] = Color.white;
+        }
+        for (int i = 0; i <= 8; i++)
+        {
+            int top = 8 - i / 2;
+            int bot = 23 + i / 2;
+            for (int y = top; y <= bot; y++)
+                pixels[y * s + (10 + i)] = Color.white;
+        }
+        for (int a = 0; a < 3; a++)
+        {
+            int ox = 20 + a * 3;
+            for (int t = -6 - a; t <= 6 + a; t++)
+            {
+                int y = 16 + t;
+                if (ox >= 0 && ox < s && y >= 0 && y < s)
+                    pixels[y * s + ox] = Color.white;
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        speakerSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f);
+        return speakerSprite;
+    }
+
+    public static Sprite Circle()
+    {
+        if (circleSprite != null)
+            return circleSprite;
+        const int s = 32;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color[s * s];
+        float c = (s - 1) * 0.5f;
+        float r = c - 0.5f;
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float dx = x - c, dy = y - c;
+                pixels[y * s + x] = dx * dx + dy * dy <= r * r ? Color.white : Color.clear;
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        circleSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f);
+        return circleSprite;
+    }
+
+    public static Sprite Pill()
+    {
+        if (pillSprite != null)
+            return pillSprite;
+        const int w = 64, h = 24;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color[w * h];
+        float r = (h - 1) * 0.5f;
+        float cx0 = r, cx1 = w - 1 - r, cy = r;
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                bool inside = x >= cx0 && x <= cx1;
+                if (!inside)
+                {
+                    float cx = x < cx0 ? cx0 : cx1;
+                    float dx = x - cx, dy = y - cy;
+                    inside = dx * dx + dy * dy <= r * r;
+                }
+                pixels[y * w + x] = inside ? Color.white : Color.clear;
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        pillSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(12, 0, 12, 0));
+        return pillSprite;
+    }
+
     public static string DisplayName(string sender)
     {
         if (string.IsNullOrEmpty(sender) || sender == "me")
             return "Flavedo";
+        if (sender == "system")
+            return "System";
         return sender;
     }
 

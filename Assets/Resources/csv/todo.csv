@@ -1,5 +1,13 @@
-identifier,text,day,startVisible,completeAction,completeWhen
-start,check Gmail,1,1,addTodo_join,openGmailContent_brackeys
-join,join Brackeys jam,1,,addTodo_teammate|addTodo_clippet,joinBrackeys
-teammate,find teammates,1,,endDay,discordSend_4
-clippet,check Clippet,1,,,finishDialogue_start
+identifier,text,day,startVisible,completeAction,completeWhen,startWhen
+start,check Gmail,1,1,addTodo_join,openGmailContent_brackeys,
+join,join Brackeys jam,1,,addTodo_teammate|addTodo_clippet,joinBrackeys,
+teammate,find teammates,1,,,discordSend_4,
+clippet,check Clippet,1,,,finishClippetDialogue_start,
+turnoff,turn off computer,1,,,,allOther
+addArtist,find artist for the jam,2,1,,discordFinish_28,
+addComposer,find composer for the jam,2,1,,discordFinish_22,
+clippetAbnomal2,find abnormal for clippet({0}/{1}),2,,,,clippet_day2
+turnoff2,turn off computer,2,,,,allOther
+discussIdea,discuss ideas,3,1,,,
+searchIdeas,search ideas,3,,,discordFinish_34,discordMessage_33
+turnoff3,turn off computer,3,1,,,allOther

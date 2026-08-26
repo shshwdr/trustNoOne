@@ -10,6 +10,7 @@ public class DiscordApp : MonoBehaviour
     static readonly Color ChannelBg = new Color(0.17f, 0.18f, 0.19f);
     static readonly Color ChatBg = new Color(0.19f, 0.20f, 0.22f);
     static readonly Color InputBg = new Color(0.22f, 0.23f, 0.25f);
+    static readonly Color InputDisabled = new Color(0.15f, 0.16f, 0.17f);
     static readonly Color Highlight = new Color(0.25f, 0.26f, 0.29f);
     static readonly Color TextMain = new Color(0.95f, 0.96f, 0.96f);
     static readonly Color TextMute = new Color(0.58f, 0.61f, 0.65f);
@@ -30,6 +31,8 @@ public class DiscordApp : MonoBehaviour
     Text chatTitle;
     Text composerText;
     Image caret;
+    Image composerBg;
+    DiscordComposer composerCatcher;
     bool composerFocused;
     float caretBlink;
     string currentServer;
@@ -37,6 +40,9 @@ public class DiscordApp : MonoBehaviour
     DiscordMessageInfo draft;
     string[] draftWords = new string[0];
     int filledWords;
+    string lastViewKey;
+
+    public bool BlocksDayCheat => composerFocused && draft != null;
 
     public void Build(RectTransform content)
     {
@@ -65,25 +71,39 @@ public class DiscordApp : MonoBehaviour
         BuildUserBar();
         BuildChatChrome(chat);
         RefreshServers();
-        var first = CSVLoader.Instance.discordServers.FirstOrDefault(s => s.visibleAtBeginning);
-        if (first != null)
-            SelectServer(first.identifier, null);
+        OpenFirstVisible();
+        lastViewKey = GameState.Instance.DiscordViewKey();
     }
 
     public void ResetToInitial()
     {
         filledWords = 0;
-        var first = CSVLoader.Instance.discordServers.FirstOrDefault(s => s.visibleAtBeginning);
-        if (first != null)
-            SelectServer(first.identifier, null);
+        OpenFirstVisible();
     }
 
     public void Open(string serverId, string channelId)
     {
-        if (string.IsNullOrEmpty(serverId))
-            ResetToInitial();
+        if (string.IsNullOrEmpty(serverId) || !GameState.Instance.ServerIsVisible(serverId))
+            OpenFirstVisible();
         else
             SelectServer(serverId, channelId);
+    }
+
+    void OpenFirstVisible()
+    {
+        var first = CSVLoader.Instance.discordServers.FirstOrDefault(s => GameState.Instance.ServerIsVisible(s.identifier));
+        if (first != null)
+            SelectServer(first.identifier, null);
+        else
+        {
+            currentServer = null;
+            currentChannel = null;
+            RefreshMessages();
+            RefreshChannels();
+            RefreshServers();
+            RefreshMembers();
+            RefreshComposer();
+        }
     }
 
     RectTransform Column(RectTransform parent, string name, Color color, float left, float width, bool fromLeft)
@@ -161,16 +181,16 @@ public class DiscordApp : MonoBehaviour
         chatTitle.rectTransform.offsetMin = new Vector2(12f, 0f);
         chatTitle.rectTransform.offsetMax = new Vector2(-8f, 0f);
 
-        var input = UiBuilder.Panel(chat, "Input", InputBg);
-        var irt = input.rectTransform;
+        composerBg = UiBuilder.Panel(chat, "Input", InputBg);
+        var irt = composerBg.rectTransform;
         irt.anchorMin = new Vector2(0f, 0f);
         irt.anchorMax = new Vector2(1f, 0f);
         irt.pivot = new Vector2(0.5f, 0f);
         irt.anchoredPosition = new Vector2(0f, 8f);
         irt.sizeDelta = new Vector2(-20f, InputH);
-        var catcher = input.gameObject.AddComponent<DiscordComposer>();
-        catcher.app = this;
-        composerText = UiBuilder.Label(input.transform, "Draft", "Message", 15, TextMute, TextAnchor.MiddleLeft, true);
+        composerCatcher = composerBg.gameObject.AddComponent<DiscordComposer>();
+        composerCatcher.app = this;
+        composerText = UiBuilder.Label(composerBg.transform, "Draft", "Message", 15, TextMute, TextAnchor.MiddleLeft, true);
         composerText.raycastTarget = false;
         composerText.rectTransform.anchorMin = Vector2.zero;
         composerText.rectTransform.anchorMax = Vector2.one;
@@ -203,7 +223,7 @@ public class DiscordApp : MonoBehaviour
         float y = -8f;
         foreach (var server in CSVLoader.Instance.discordServers)
         {
-            if (!server.visibleAtBeginning)
+            if (!GameState.Instance.ServerIsVisible(server.identifier))
                 continue;
             var btn = UiBuilder.Button(serverList, server.identifier, Color.clear);
             var rt = btn.GetComponent<RectTransform>();
@@ -216,6 +236,8 @@ public class DiscordApp : MonoBehaviour
             icon.sprite = AppIconUtil.LoadDiscord(server.identifier);
             icon.preserveAspect = true;
             UiBuilder.Stretch(icon.rectTransform);
+            if (GameState.Instance.ServerHasUnread(server.identifier))
+                UiBuilder.UnreadDot(btn.transform, 11f, new Vector2(-1f, 1f));
             var captured = server.identifier;
             UiBuilder.BindClick(btn, () => SelectServer(captured, null));
             y -= 48f;
@@ -225,7 +247,6 @@ public class DiscordApp : MonoBehaviour
     void SelectServer(string serverId, string channelId)
     {
         currentServer = serverId;
-        RefreshChannels();
         var channels = VisibleChannels(serverId);
         var pick = channels.FirstOrDefault(c => c.channelIdentifier == channelId) ?? channels.FirstOrDefault();
         if (pick != null)
@@ -234,14 +255,17 @@ public class DiscordApp : MonoBehaviour
         {
             currentChannel = null;
             RefreshMessages();
+            RefreshChannels();
+            RefreshServers();
             RefreshMembers();
+            RefreshComposer();
         }
     }
 
     List<DiscordChannelInfo> VisibleChannels(string serverId)
     {
         return CSVLoader.Instance.discordChannels
-            .Where(c => c.server == serverId && c.visibleAtBeginning)
+            .Where(c => c.server == serverId && GameState.Instance.ChannelIsVisible(c.channelIdentifier))
             .ToList();
     }
 
@@ -275,7 +299,9 @@ public class DiscordApp : MonoBehaviour
             label.rectTransform.anchorMin = Vector2.zero;
             label.rectTransform.anchorMax = Vector2.one;
             label.rectTransform.offsetMin = new Vector2(8f, 0f);
-            label.rectTransform.offsetMax = new Vector2(-4f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-14f, 0f);
+            if (GameState.Instance.ChannelHasUnread(channel.channelIdentifier))
+                UiBuilder.UnreadDot(btn.transform, 9f, new Vector2(-6f, 4f));
             var captured = channel.channelIdentifier;
             UiBuilder.BindClick(btn, () => SelectChannel(captured));
             y -= 30f;
@@ -288,11 +314,13 @@ public class DiscordApp : MonoBehaviour
         var ch = CSVLoader.Instance.discordChannels.FirstOrDefault(c => c.channelIdentifier == channelId);
         if (chatTitle != null)
             chatTitle.text = "#  " + (ch != null ? ch.name : channelId);
+        RefreshMessages();
         PrepareDraft();
         RefreshChannels();
-        RefreshMessages();
+        RefreshServers();
         RefreshMembers();
         RefreshComposer();
+        lastViewKey = GameState.Instance.DiscordViewKey();
     }
 
     IEnumerable<DiscordMessageInfo> VisibleMessages()
@@ -301,15 +329,8 @@ public class DiscordApp : MonoBehaviour
         {
             if (msg.channel != currentChannel)
                 continue;
-            if (msg.sender == "me")
-            {
-                if (GameState.Instance.WasDiscordSent(msg.identifier))
-                    yield return msg;
-                continue;
-            }
-            if (!string.IsNullOrWhiteSpace(msg.visibleAt) && !GameState.Instance.HasFlag(msg.visibleAt))
-                continue;
-            yield return msg;
+            if (GameState.Instance.IsDiscordRevealed(msg) && GameState.Instance.HasDiscordContent(msg))
+                yield return msg;
         }
     }
 
@@ -320,13 +341,50 @@ public class DiscordApp : MonoBehaviour
         ClearKids(messageList);
 
         foreach (var msg in VisibleMessages())
+        {
             AddMessageRow(msg);
+            if (GameState.Instance.IsDiscordUnread(msg))
+                GameState.Instance.MarkDiscordRead(msg.identifier);
+        }
     }
 
     void AddMessageRow(DiscordMessageInfo msg)
     {
+        if (TryParseTeamInvite(msg.message, out var inviteServerId))
+        {
+            AddTeamInviteRow(msg, inviteServerId);
+            return;
+        }
+
+        if (msg.sender == "system")
+        {
+            AddSystemMessageRow(msg);
+            return;
+        }
+
+        var images = msg.Images;
+        var audios = msg.Audios;
+        const float imgW = 240f;
+        float textH = Mathf.Max(28f, 18f + (msg.message ?? "").Length / 2.4f);
+        var sprites = new List<Sprite>();
+        float imagesH = 0f;
+        foreach (var imageName in images)
+        {
+            var sprite = AppIconUtil.LoadDiscordImage(imageName);
+            sprites.Add(sprite);
+            if (sprite != null)
+            {
+                float aspect = sprite.rect.height / Mathf.Max(1f, sprite.rect.width);
+                imagesH += Mathf.Clamp(imgW * aspect, 72f, 160f) + 8f;
+            }
+            else
+                imagesH += 128f;
+        }
+        float audioH = audios.Count * 40f;
+        float mediaH = imagesH + audioH;
+        float h = 30f + textH + mediaH;
+
         var row = UiBuilder.Panel(messageList, "M" + msg.identifier, Color.clear);
-        float h = 28f + Mathf.Max(36f, 16f + msg.message.Length / 2.4f);
         UiBuilder.Layout(row, h, h);
 
         var avatar = UiBuilder.Panel(row.transform, "A", Color.white);
@@ -356,11 +414,212 @@ public class DiscordApp : MonoBehaviour
             time.rectTransform.anchoredPosition = new Vector2(-8f, -4f);
         }
 
-        var body = UiBuilder.Label(row.transform, "B", msg.message, 14, TextMain, TextAnchor.UpperLeft, true);
+        var body = UiBuilder.Label(row.transform, "B", "", 14, TextMain, TextAnchor.UpperLeft, true);
+        body.raycastTarget = true;
         body.rectTransform.anchorMin = Vector2.zero;
         body.rectTransform.anchorMax = Vector2.one;
-        body.rectTransform.offsetMin = new Vector2(46f, 4f);
+        body.rectTransform.offsetMin = new Vector2(46f, 4f + mediaH);
         body.rectTransform.offsetMax = new Vector2(-8f, -22f);
+        FillDiscordMessageBody(body, msg.message ?? "");
+        var bodyHit = body.gameObject.AddComponent<DiscordInspectTarget>();
+        bodyHit.Bind("discordMessage", msg.identifier);
+
+        float y = 6f;
+        for (int i = audios.Count - 1; i >= 0; i--)
+        {
+            AddAudioButton(row.transform, audios[i], y);
+            y += 40f;
+        }
+        for (int i = images.Count - 1; i >= 0; i--)
+        {
+            var sprite = sprites[i];
+            float imgH = 120f;
+            if (sprite != null)
+            {
+                float aspect = sprite.rect.height / Mathf.Max(1f, sprite.rect.width);
+                imgH = Mathf.Clamp(imgW * aspect, 72f, 160f);
+            }
+            var picture = UiBuilder.Panel(row.transform, "Img" + i, Color.white);
+            picture.sprite = sprite;
+            picture.preserveAspect = true;
+            picture.raycastTarget = true;
+            if (sprite == null)
+                picture.color = new Color(0.22f, 0.23f, 0.25f);
+            var prt = picture.rectTransform;
+            prt.anchorMin = new Vector2(0f, 0f);
+            prt.anchorMax = new Vector2(0f, 0f);
+            prt.pivot = new Vector2(0f, 0f);
+            prt.sizeDelta = new Vector2(imgW, imgH);
+            prt.anchoredPosition = new Vector2(46f, y);
+            var hit = picture.gameObject.AddComponent<DiscordInspectTarget>();
+            hit.Bind("discordImage", images[i]);
+            y += imgH + 8f;
+        }
+    }
+
+    static readonly Color SystemText = new Color(0.35f, 0.36f, 0.38f);
+    static readonly Color InviteBg = new Color(0.12f, 0.13f, 0.14f);
+    static readonly Color InviteBtn = new Color(0.14f, 0.50f, 0.28f);
+
+    void AddSystemMessageRow(DiscordMessageInfo msg)
+    {
+        float textH = Mathf.Max(22f, 16f + (msg.message ?? "").Length / 3f);
+        float h = 12f + textH;
+        var row = UiBuilder.Panel(messageList, "M" + msg.identifier, Color.clear);
+        UiBuilder.Layout(row, h, h);
+
+        var body = UiBuilder.Label(row.transform, "B", msg.message ?? "", 13, SystemText, TextAnchor.MiddleLeft, true);
+        body.fontStyle = FontStyle.Italic;
+        body.raycastTarget = true;
+        body.rectTransform.anchorMin = Vector2.zero;
+        body.rectTransform.anchorMax = Vector2.one;
+        body.rectTransform.offsetMin = new Vector2(16f, 4f);
+        body.rectTransform.offsetMax = new Vector2(-12f, -4f);
+        var bodyHit = body.gameObject.AddComponent<DiscordInspectTarget>();
+        bodyHit.Bind("discordMessage", msg.identifier);
+    }
+
+    void AddTeamInviteRow(DiscordMessageInfo msg, string serverId)
+    {
+        const float cardH = 148f;
+        const float cardW = 280f;
+        float top = msg.sender == "system" ? 8f : 28f;
+        float h = top + cardH + 10f;
+
+        var row = UiBuilder.Panel(messageList, "M" + msg.identifier, Color.clear);
+        UiBuilder.Layout(row, h, h);
+
+        float contentLeft = 16f;
+        if (msg.sender != "system")
+        {
+            contentLeft = 46f;
+            var avatar = UiBuilder.Panel(row.transform, "A", Color.white);
+            avatar.sprite = AppIconUtil.LoadDiscord(msg.sender);
+            avatar.preserveAspect = true;
+            var art = avatar.rectTransform;
+            art.anchorMin = new Vector2(0f, 1f);
+            art.anchorMax = new Vector2(0f, 1f);
+            art.pivot = new Vector2(0.5f, 1f);
+            art.sizeDelta = new Vector2(32f, 32f);
+            art.anchoredPosition = new Vector2(22f, -6f);
+
+            var name = UiBuilder.Label(row.transform, "N", AppIconUtil.DisplayName(msg.sender), 14, Color.white, TextAnchor.UpperLeft);
+            name.fontStyle = FontStyle.Bold;
+            name.rectTransform.anchorMin = new Vector2(0f, 1f);
+            name.rectTransform.anchorMax = new Vector2(1f, 1f);
+            name.rectTransform.offsetMin = new Vector2(46f, -22f);
+            name.rectTransform.offsetMax = new Vector2(-8f, -4f);
+        }
+
+        var server = CSVLoader.Instance.discordServers.FirstOrDefault(s => s.identifier == serverId);
+        string serverName = server != null && !string.IsNullOrWhiteSpace(server.name) ? server.name : serverId;
+
+        var card = UiBuilder.Panel(row.transform, "Invite", InviteBg);
+        var crt = card.rectTransform;
+        crt.anchorMin = new Vector2(0f, 1f);
+        crt.anchorMax = new Vector2(0f, 1f);
+        crt.pivot = new Vector2(0f, 1f);
+        crt.sizeDelta = new Vector2(cardW, cardH);
+        crt.anchoredPosition = new Vector2(contentLeft, -top);
+
+        var icon = UiBuilder.Panel(card.transform, "Icon", Color.white);
+        string iconKey = serverId;
+        if (serverId == "brackeys2026")
+            iconKey = "brackeys";
+        icon.sprite = AppIconUtil.LoadDiscord(iconKey);
+        icon.preserveAspect = true;
+        var irt = icon.rectTransform;
+        irt.anchorMin = new Vector2(0f, 1f);
+        irt.anchorMax = new Vector2(0f, 1f);
+        irt.pivot = new Vector2(0f, 1f);
+        irt.sizeDelta = new Vector2(56f, 56f);
+        irt.anchoredPosition = new Vector2(14f, -14f);
+
+        var title = UiBuilder.Label(card.transform, "Name", serverName, 16, Color.white, TextAnchor.UpperLeft, true);
+        title.fontStyle = FontStyle.Bold;
+        title.rectTransform.anchorMin = new Vector2(0f, 1f);
+        title.rectTransform.anchorMax = new Vector2(1f, 1f);
+        title.rectTransform.offsetMin = new Vector2(14f, -96f);
+        title.rectTransform.offsetMax = new Vector2(-14f, -76f);
+
+        var go = UiBuilder.Button(card.transform, "Go", InviteBtn);
+        var grt = go.GetComponent<RectTransform>();
+        grt.anchorMin = new Vector2(0f, 0f);
+        grt.anchorMax = new Vector2(1f, 0f);
+        grt.pivot = new Vector2(0.5f, 0f);
+        grt.sizeDelta = new Vector2(-28f, 36f);
+        grt.anchoredPosition = new Vector2(0f, 12f);
+        var goLabel = UiBuilder.Label(go.transform, "L", "Go to Server", 15, Color.white, TextAnchor.MiddleCenter);
+        goLabel.fontStyle = FontStyle.Bold;
+        var glrt = goLabel.rectTransform;
+        glrt.anchorMin = Vector2.zero;
+        glrt.anchorMax = Vector2.one;
+        glrt.offsetMin = Vector2.zero;
+        glrt.offsetMax = Vector2.zero;
+        var captured = serverId;
+        UiBuilder.BindClick(go, () =>
+        {
+            if (GameState.Instance.AbnormalInspectArmed)
+                return;
+            DesktopController.Instance.OpenDiscord(captured, null);
+        });
+
+        var hit = card.gameObject.AddComponent<DiscordInspectTarget>();
+        hit.Bind("discordMessage", msg.identifier);
+        card.raycastTarget = true;
+    }
+
+    static bool TryParseTeamInvite(string message, out string serverId)
+    {
+        serverId = null;
+        if (string.IsNullOrWhiteSpace(message))
+            return false;
+        var trimmed = message.Trim();
+        if (!trimmed.StartsWith("[teamInvite_") || !trimmed.EndsWith("]"))
+            return false;
+        serverId = trimmed.Substring("[teamInvite_".Length, trimmed.Length - "[teamInvite_".Length - 1).Trim();
+        return !string.IsNullOrEmpty(serverId);
+    }
+
+    void AddAudioButton(Transform parent, string audioName, float y)
+    {
+        var btn = UiBuilder.Button(parent, "Audio_" + audioName, new Color(0.28f, 0.30f, 0.34f));
+        var rt = btn.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.sizeDelta = new Vector2(36f, 32f);
+        rt.anchoredPosition = new Vector2(46f, y);
+        var icon = UiBuilder.Panel(btn.transform, "I", Color.white);
+        icon.sprite = AppIconUtil.Speaker();
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        UiBuilder.Stretch(icon.rectTransform);
+        icon.rectTransform.offsetMin = new Vector2(6f, 4f);
+        icon.rectTransform.offsetMax = new Vector2(-6f, -4f);
+        var captured = audioName;
+        UiBuilder.BindClick(btn, () =>
+        {
+            if (GameState.Instance.AbnormalInspectArmed)
+                return;
+            PlayAudio(captured);
+        });
+        var hit = btn.gameObject.AddComponent<DiscordInspectTarget>();
+        hit.Bind("discordAudio", audioName);
+    }
+
+    AudioSource audioSource;
+
+    void PlayAudio(string audioName)
+    {
+        if (string.IsNullOrWhiteSpace(audioName))
+            return;
+        var clip = Resources.Load<AudioClip>("discordAudio/" + audioName.Trim());
+        if (clip == null)
+            return;
+        if (audioSource == null)
+            audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.PlayOneShot(clip);
     }
 
     void RefreshMembers()
@@ -368,7 +627,10 @@ public class DiscordApp : MonoBehaviour
         ClearKids(memberList);
 
         var names = CSVLoader.Instance.discordMessages
-            .Where(m => m.channel == currentChannel)
+            .Where(m => m.channel == currentChannel
+                && m.sender != "system"
+                && !m.IsNoMember
+                && GameState.Instance.IsDiscordRevealed(m))
             .Select(m => AppIconUtil.DisplayName(m.sender))
             .Distinct()
             .ToList();
@@ -429,11 +691,10 @@ public class DiscordApp : MonoBehaviour
 
     void PrepareDraft()
     {
-        draft = CSVLoader.Instance.discordMessages.FirstOrDefault(m =>
-            m.channel == currentChannel && m.sender == "me" && !GameState.Instance.WasDiscordSent(m.identifier));
+        draft = GameState.Instance.FindReadyDraft(currentChannel);
         draftWords = draft == null
             ? new string[0]
-            : draft.message.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            : draft.ComposerInput.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
         filledWords = 0;
     }
 
@@ -441,10 +702,23 @@ public class DiscordApp : MonoBehaviour
     {
         if (composerText == null)
             return;
-        if (draft == null)
+
+        bool canType = draft != null;
+        if (composerBg != null)
         {
+            composerBg.color = canType ? InputBg : InputDisabled;
+            composerBg.raycastTarget = canType;
+        }
+        if (composerCatcher != null)
+            composerCatcher.enabled = canType;
+
+        if (!canType)
+        {
+            composerFocused = false;
+            if (caret != null)
+                caret.gameObject.SetActive(false);
             composerText.text = "Message #" + ChannelName();
-            composerText.color = TextMute;
+            composerText.color = new Color(0.38f, 0.40f, 0.43f);
             return;
         }
 
@@ -468,6 +742,8 @@ public class DiscordApp : MonoBehaviour
 
     public void FocusComposer()
     {
+        if (draft == null)
+            return;
         composerFocused = true;
         caretBlink = 0f;
         PlaceCaret();
@@ -485,6 +761,21 @@ public class DiscordApp : MonoBehaviour
 
     void Update()
     {
+        string viewKey = GameState.Instance.DiscordViewKey();
+        if (viewKey != lastViewKey)
+        {
+            string previousDraft = draft != null ? draft.identifier : null;
+            RefreshMessages();
+            PrepareDraft();
+            if (draft == null || draft.identifier != previousDraft)
+                filledWords = 0;
+            RefreshChannels();
+            RefreshServers();
+            RefreshMembers();
+            RefreshComposer();
+            lastViewKey = GameState.Instance.DiscordViewKey();
+        }
+
         if (!IsWindowFront())
         {
             composerFocused = false;
@@ -493,10 +784,10 @@ public class DiscordApp : MonoBehaviour
             return;
         }
 
-        if (!composerFocused && !string.IsNullOrEmpty(Input.inputString))
+        if (draft != null && !composerFocused && !string.IsNullOrEmpty(Input.inputString))
             FocusComposer();
 
-        if (composerFocused)
+        if (composerFocused && draft != null)
         {
             caretBlink += Time.unscaledDeltaTime;
             if (caret != null)
@@ -515,17 +806,7 @@ public class DiscordApp : MonoBehaviour
         float x = 0f;
         if (filledWords > 0)
         {
-            var settings = composerText.GetGenerationSettings(composerText.rectTransform.rect.size);
-            composerText.cachedTextGenerator.Populate(composerText.text, settings);
-            var chars = new List<UICharInfo>();
-            composerText.cachedTextGenerator.GetCharacters(chars);
-            if (chars.Count > 0)
-            {
-                var last = chars[chars.Count - 1];
-                x = last.cursorPos.x + last.charWidth;
-            }
-            else
-                x = composerText.preferredWidth;
+            x = composerText.preferredWidth;
         }
         caret.rectTransform.anchoredPosition = new Vector2(Mathf.Max(0f, x + 1f), 0f);
     }
@@ -561,10 +842,43 @@ public class DiscordApp : MonoBehaviour
         if (draft == null || filledWords < draftWords.Length)
             return;
         GameState.Instance.MarkDiscordSent(draft.identifier);
-        PrepareDraft();
         RefreshMessages();
+        PrepareDraft();
+        RefreshChannels();
+        RefreshServers();
         RefreshMembers();
         RefreshComposer();
+        lastViewKey = GameState.Instance.DiscordViewKey();
+    }
+
+    static readonly System.Text.RegularExpressions.Regex AnchorTag =
+        new System.Text.RegularExpressions.Regex(@"<a=([^>]+)>(.*?)</a>",
+            System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    static void FillDiscordMessageBody(Text body, string raw)
+    {
+        if (body == null)
+            return;
+        string firstUrl = null;
+        string display = AnchorTag.Replace(raw ?? "", m =>
+        {
+            string url = m.Groups[1].Value.Trim();
+            string label = m.Groups[2].Value.Trim();
+            if (string.IsNullOrEmpty(firstUrl))
+                firstUrl = url;
+            if (string.IsNullOrEmpty(label))
+                label = url;
+            return $"<color=#5B8CFF><u>{label}</u></color>";
+        });
+        body.supportRichText = true;
+        body.text = display;
+        if (!string.IsNullOrEmpty(firstUrl))
+        {
+            var link = body.gameObject.GetComponent<DiscordMessageLinkClick>();
+            if (link == null)
+                link = body.gameObject.AddComponent<DiscordMessageLinkClick>();
+            link.url = firstUrl;
+        }
     }
 
     static void ClearKids(Transform parent, string keep = null)
@@ -579,12 +893,51 @@ public class DiscordApp : MonoBehaviour
     }
 }
 
+public class DiscordMessageLinkClick : MonoBehaviour, IPointerClickHandler
+{
+    public string url;
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+        if (GameState.Instance.AbnormalInspectArmed)
+            return;
+        if (string.IsNullOrWhiteSpace(url))
+            return;
+        DesktopController.Instance.OpenUrl(url.Trim());
+    }
+}
+
 public class DiscordComposer : MonoBehaviour, IPointerClickHandler
 {
     public DiscordApp app;
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (GameState.Instance.AbnormalInspectArmed)
+            return;
         app?.FocusComposer();
+    }
+}
+
+public class DiscordInspectTarget : MonoBehaviour, IPointerClickHandler
+{
+    public string type;
+    public string identifier;
+
+    public void Bind(string reportType, string reportId)
+    {
+        type = reportType;
+        identifier = reportId;
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+        if (!GameState.Instance.AbnormalInspectArmed)
+            return;
+        DesktopController.Instance.ResolveInspectTarget(type, identifier);
     }
 }

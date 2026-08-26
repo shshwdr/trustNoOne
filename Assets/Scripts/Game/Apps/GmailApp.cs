@@ -44,18 +44,23 @@ public class GmailApp : MonoBehaviour
             var rowRt = row.GetComponent<RectTransform>();
             rowRt.sizeDelta = new Vector2(0f, 64f);
 
+            bool unread = !GameState.Instance.HasFlag("openGmailContent_" + mail.identifier);
+
             var sender = UiBuilder.Label(row.transform, "Sender", mail.sender, 18, UiBuilder.TextDark, TextAnchor.UpperLeft);
             sender.fontStyle = FontStyle.Bold;
             sender.rectTransform.anchorMin = new Vector2(0f, 0.5f);
             sender.rectTransform.anchorMax = new Vector2(1f, 1f);
             sender.rectTransform.offsetMin = new Vector2(8f, 0f);
-            sender.rectTransform.offsetMax = new Vector2(-8f, -4f);
+            sender.rectTransform.offsetMax = new Vector2(unread ? -64f : -8f, -4f);
 
             var title = UiBuilder.Label(row.transform, "Title", mail.title, 16, new Color(0.25f, 0.25f, 0.25f), TextAnchor.LowerLeft, true);
             title.rectTransform.anchorMin = new Vector2(0f, 0f);
             title.rectTransform.anchorMax = new Vector2(1f, 0.55f);
             title.rectTransform.offsetMin = new Vector2(8f, 4f);
-            title.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            title.rectTransform.offsetMax = new Vector2(unread ? -64f : -8f, 0f);
+
+            if (unread)
+                AddNewBadge(row.transform);
 
             var captured = mail.identifier;
             UiBuilder.BindClick(row, () => OpenMail(captured));
@@ -215,6 +220,28 @@ public class GmailApp : MonoBehaviour
         rt.anchorMax = Vector2.one;
         rt.offsetMin = new Vector2(pad, 0f);
         rt.offsetMax = new Vector2(-pad, 0f);
+    }
+
+    static void AddNewBadge(Transform parent)
+    {
+        var badge = UiBuilder.Panel(parent, "New", new Color(0.25f, 0.53f, 0.96f));
+        badge.sprite = AppIconUtil.Pill();
+        badge.type = Image.Type.Sliced;
+        badge.raycastTarget = false;
+        var rt = badge.rectTransform;
+        rt.anchorMin = new Vector2(1f, 0.5f);
+        rt.anchorMax = new Vector2(1f, 0.5f);
+        rt.pivot = new Vector2(1f, 0.5f);
+        rt.sizeDelta = new Vector2(48f, 20f);
+        rt.anchoredPosition = new Vector2(-10f, 0f);
+
+        var label = UiBuilder.Label(badge.transform, "T", "New", 12, Color.white, TextAnchor.MiddleCenter);
+        label.fontStyle = FontStyle.Bold;
+        var lrt = label.rectTransform;
+        lrt.anchorMin = Vector2.zero;
+        lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = Vector2.zero;
+        lrt.offsetMax = Vector2.zero;
     }
 
     void Clear()

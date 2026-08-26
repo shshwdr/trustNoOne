@@ -1,9 +1,21 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class TodoApp : MonoBehaviour
 {
     RectTransform listContent;
+    readonly Dictionary<string, TodoRow> rows = new Dictionary<string, TodoRow>();
+    readonly HashSet<string> typing = new HashSet<string>();
+
+    class TodoRow
+    {
+        public GameObject root;
+        public Text label;
+        public Image strike;
+        public string fullText;
+    }
 
     public void Build(RectTransform content)
     {
@@ -18,51 +30,166 @@ public class TodoApp : MonoBehaviour
         UiBuilder.Stretch(scroll.GetComponent<RectTransform>());
         scroll.GetComponent<Image>().color = Color.clear;
 
-        TodoTracker.Instance.Changed += Refresh;
-        Refresh();
+        TodoTracker.Instance.Changed += Sync;
+        TodoTracker.Instance.TodoAdded += OnTodoAdded;
+        Sync();
     }
 
     void OnDestroy()
     {
-        if (TodoTracker.hasInitialized())
-            TodoTracker.Instance.Changed -= Refresh;
+        if (!TodoTracker.hasInitialized())
+            return;
+        TodoTracker.Instance.Changed -= Sync;
+        TodoTracker.Instance.TodoAdded -= OnTodoAdded;
     }
 
     public void ResetToInitial()
     {
-        Refresh();
+        Sync();
     }
 
-    void Refresh()
+    void OnTodoAdded(string id)
+    {
+        typing.Add(id);
+        DesktopController.Instance.FocusApp("todo");
+    }
+
+    void Sync()
     {
         if (listContent == null)
             return;
 
-        for (int i = listContent.childCount - 1; i >= 0; i--)
-            Destroy(listContent.GetChild(i).gameObject);
+        var visible = new List<TodoInfo>(TodoTracker.Instance.VisibleTodos(GameState.Instance.currentDay));
+        var keep = new HashSet<string>();
+        foreach (var todo in visible)
+        {
+            keep.Add(todo.identifier);
+            if (!rows.ContainsKey(todo.identifier))
+                CreateRow(todo, typing.Contains(todo.identifier));
+            else
+                UpdateRow(todo);
+        }
 
+        var remove = new List<string>();
+        foreach (var id in rows.Keys)
+        {
+            if (!keep.Contains(id))
+                remove.Add(id);
+        }
+
+        foreach (var id in remove)
+        {
+            if (rows[id].root != null)
+                Destroy(rows[id].root);
+            rows.Remove(id);
+            typing.Remove(id);
+        }
+    }
+
+    void CreateRow(TodoInfo todo, bool typewrite)
+    {
+        var row = UiBuilder.Panel(listContent, "Todo_" + todo.identifier, Color.clear);
+        UiBuilder.Layout(row, 32f, 32f);
+        bool done = TodoTracker.Instance.IsCompleted(todo.identifier);
+        string prefix = done ? "\u2713 " : "\u25A1 ";
+        string display = GameState.Instance.FormatTodoText(todo);
+        var label = UiBuilder.Label(row.transform, "Text", typewrite ? prefix : prefix + display, 18, UiBuilder.TextDark, TextAnchor.MiddleLeft);
+        if (done)
+            label.fontStyle = FontStyle.Italic;
+        Stretch(label.rectTransform);
+
+        var strike = UiBuilder.Panel(row.transform, "Strike", new Color(0.15f, 0.15f, 0.15f, 0.85f));
+        var srt = strike.rectTransform;
+        srt.anchorMin = new Vector2(0f, 0.5f);
+        srt.anchorMax = new Vector2(1f, 0.5f);
+        srt.pivot = new Vector2(0.5f, 0.5f);
+        srt.sizeDelta = new Vector2(-8f, 1.5f);
+        srt.anchoredPosition = Vector2.zero;
+        strike.raycastTarget = false;
+        strike.enabled = done && !typewrite;
+
+        var info = new TodoRow
+        {
+            root = row.gameObject,
+            label = label,
+            strike = strike,
+            fullText = display
+        };
+        rows[todo.identifier] = info;
+        row.transform.SetAsLastSibling();
+
+        if (typewrite)
+            StartCoroutine(Typewrite(todo.identifier, prefix, display));
+    }
+
+    void UpdateRow(TodoInfo todo)
+    {
+        if (!rows.TryGetValue(todo.identifier, out var info) || info.label == null)
+            return;
+        if (typing.Contains(todo.identifier))
+            return;
+
+        bool done = TodoTracker.Instance.IsCompleted(todo.identifier);
+        string prefix = done ? "\u2713 " : "\u25A1 ";
+        info.label.text = prefix + GameState.Instance.FormatTodoText(todo);
+        info.label.fontStyle = done ? FontStyle.Italic : FontStyle.Normal;
+        if (info.strike != null)
+            info.strike.enabled = done;
+    }
+
+    IEnumerator Typewrite(string id, string prefix, string text)
+    {
+        if (!rows.TryGetValue(id, out var info) || info.label == null)
+            yield break;
+
+        info.label.text = prefix;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (info.label == null)
+                yield break;
+            info.label.text = prefix + text.Substring(0, i + 1);
+            yield return new WaitForSeconds(0.038f);
+        }
+
+        typing.Remove(id);
+        var todo = CSVLoader.Instance.todoInfoMap.ContainsKey(id) ? CSVLoader.Instance.todoInfoMap[id] : null;
+        if (todo != null)
+            UpdateRow(todo);
+    }
+
+    public void FlashAbnormalTodo()
+    {
+        Sync();
         foreach (var todo in TodoTracker.Instance.VisibleTodos(GameState.Instance.currentDay))
         {
-            var row = UiBuilder.Panel(listContent, "Todo_" + todo.identifier, Color.clear);
-            UiBuilder.Layout(row, 32f, 32f);
-            var done = TodoTracker.Instance.IsCompleted(todo.identifier);
-            var label = UiBuilder.Label(row.transform, "Text", (done ? "\u2713 " : "\u25A1 ") + todo.text, 18, UiBuilder.TextDark, TextAnchor.MiddleLeft);
-            if (done)
-                label.fontStyle = FontStyle.Italic;
-            Stretch(label.rectTransform);
-
-            if (done)
-            {
-                var strike = UiBuilder.Panel(row.transform, "Strike", new Color(0.15f, 0.15f, 0.15f, 0.85f));
-                var srt = strike.rectTransform;
-                srt.anchorMin = new Vector2(0f, 0.5f);
-                srt.anchorMax = new Vector2(1f, 0.5f);
-                srt.pivot = new Vector2(0.5f, 0.5f);
-                srt.sizeDelta = new Vector2(-8f, 1.5f);
-                srt.anchoredPosition = Vector2.zero;
-                strike.raycastTarget = false;
-            }
+            if (!todo.IsClippetAbnormalTodo)
+                continue;
+            UpdateRow(todo);
+            if (rows.TryGetValue(todo.identifier, out var info) && info.label != null)
+                StartCoroutine(FlashRow(info.label));
+            break;
         }
+    }
+
+    IEnumerator FlashRow(Text label)
+    {
+        if (label == null)
+            yield break;
+        var baseColor = UiBuilder.TextDark;
+        var flashColor = new Color(0.85f, 0.12f, 0.12f);
+        for (int i = 0; i < 3; i++)
+        {
+            if (label == null)
+                yield break;
+            label.color = flashColor;
+            yield return new WaitForSeconds(0.18f);
+            if (label == null)
+                yield break;
+            label.color = baseColor;
+            yield return new WaitForSeconds(0.18f);
+        }
+        if (label != null)
+            label.color = baseColor;
     }
 
     static void Stretch(RectTransform rt)

@@ -1,5 +1,13 @@
-identifier,text,isEnd
-start,I'm clippet,
-,I'm here to help you finish this jam,
-,"It's an experiment of this jam, I'm made by itch.io so I'm perfectly safe.",
-,I'll let you know when you need me :),1
+identifier,text,isEnd,action
+start,I'm clippet,,
+,I'm here to help you finish this jam,,
+,"It's an experiment of this jam, I'm made by itch.io so I'm perfectly safe.",,
+,I'll let you know when you need me :),1,
+day2,"I think today, there will some people come to harrass you",,
+,"You should keep doing your jam, but at the same time, be careful",,
+,"When you notice some message looks suspicious, let me know.",,
+,"You can right click me, then left click on the place that looks suspicious",1,
+click2,"You can right click me, then left click on the place that looks suspicious",1,
+rightClick,Anything suspicous to you?,1,
+noAbnormal,Hmm.. This place looks normal to me,1,
+abnormalAgain,We have found this abnormal before,1,

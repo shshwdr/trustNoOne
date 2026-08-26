@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class DesktopController : Singleton<DesktopController>
@@ -9,9 +10,18 @@ public class DesktopController : Singleton<DesktopController>
 
     Canvas canvas;
     RectTransform iconLayer;
+    RectTransform clippetLayer;
     RectTransform taskbar;
     GameObject startMenu;
     Button shutdownButton;
+    Button startButton;
+    CanvasGroup startHint;
+    GameObject toastGo;
+    float toastUntil;
+    ClippetView clippet;
+    CanvasGroup inspectFlash;
+    Image inspectFlashImage;
+    AbnormalInspectCatcher inspectCatcher;
     readonly Dictionary<string, WindowView> windows = new Dictionary<string, WindowView>();
     readonly Dictionary<string, bool> iconVisible = new Dictionary<string, bool>();
     readonly List<string> iconOrder = new List<string>();
@@ -30,6 +40,7 @@ public class DesktopController : Singleton<DesktopController>
         CSVLoader.Instance.Init();
         GameState.Instance.currentDay = 1;
         TodoTracker.Instance.InitDay(1);
+        GameState.Instance.OnDayBegan();
 
         UiBuilder.EnsureEventSystem();
         BuildDesktop();
@@ -38,6 +49,8 @@ public class DesktopController : Singleton<DesktopController>
         OpenApp("todo", resetToInitial: false);
         if (windows.TryGetValue("todo", out var todoWindow))
             todoWindow.PlaceTopRight(new Vector2(24f, 24f));
+        TodoTracker.Instance.Changed += OnTodosChanged;
+        RefreshStartHint();
     }
 
     void BuildDesktop()
@@ -59,6 +72,12 @@ public class DesktopController : Singleton<DesktopController>
         UiBuilder.Stretch(iconLayer);
         iconLayer.offsetMin = new Vector2(0f, TaskbarHeight);
 
+        var clippetPanel = UiBuilder.Panel(canvas.transform, "ClippetLayer", Color.clear);
+        clippetPanel.raycastTarget = false;
+        clippetLayer = clippetPanel.rectTransform;
+        UiBuilder.Stretch(clippetLayer);
+        clippetLayer.offsetMin = new Vector2(0f, TaskbarHeight);
+
         var windowsPanel = UiBuilder.Panel(canvas.transform, "Windows", Color.clear);
         windowsPanel.raycastTarget = false;
         WindowLayer = windowsPanel.rectTransform;
@@ -66,6 +85,24 @@ public class DesktopController : Singleton<DesktopController>
         WindowLayer.offsetMin = new Vector2(0f, TaskbarHeight);
 
         BuildTaskbar();
+        EnsureInspectFlash();
+    }
+
+    void EnsureInspectFlash()
+    {
+        if (canvas == null)
+            return;
+        if (inspectFlash != null)
+            return;
+        inspectFlashImage = UiBuilder.Panel(canvas.transform, "InspectFlash", new Color(0.85f, 0.08f, 0.08f, 1f));
+        inspectFlashImage.raycastTarget = false;
+        UiBuilder.Stretch(inspectFlashImage.rectTransform);
+        inspectFlash = inspectFlashImage.gameObject.AddComponent<CanvasGroup>();
+        inspectFlash.blocksRaycasts = false;
+        inspectFlash.interactable = false;
+        inspectFlash.alpha = 0f;
+        inspectCatcher = inspectFlashImage.gameObject.AddComponent<AbnormalInspectCatcher>();
+        inspectFlashImage.gameObject.SetActive(false);
     }
 
     void BuildTaskbar()
@@ -79,18 +116,28 @@ public class DesktopController : Singleton<DesktopController>
         taskbar.anchoredPosition = Vector2.zero;
 
         var start = UiBuilder.Button(taskbar, "Start", new Color(0.18f, 0.2f, 0.26f));
+        startButton = start;
         var srt = start.GetComponent<RectTransform>();
         srt.anchorMin = new Vector2(0f, 0f);
         srt.anchorMax = new Vector2(0f, 1f);
         srt.pivot = new Vector2(0f, 0.5f);
         srt.sizeDelta = new Vector2(88f, 0f);
         srt.anchoredPosition = Vector2.zero;
+        var hintImg = UiBuilder.Panel(start.transform, "Hint", Color.white);
+        hintImg.raycastTarget = false;
+        UiBuilder.Stretch(hintImg.rectTransform);
+        startHint = hintImg.gameObject.AddComponent<CanvasGroup>();
+        startHint.blocksRaycasts = false;
+        startHint.interactable = false;
+        startHint.alpha = 0f;
+        hintImg.gameObject.SetActive(false);
         UiBuilder.Label(start.transform, "L", "Start", 16, Color.white, TextAnchor.MiddleCenter);
         var sl = start.transform.Find("L").GetComponent<RectTransform>();
         sl.anchorMin = Vector2.zero;
         sl.anchorMax = Vector2.one;
         sl.offsetMin = Vector2.zero;
         sl.offsetMax = Vector2.zero;
+        sl.SetAsLastSibling();
         UiBuilder.BindClick(start, ToggleStartMenu);
 
         var menu = UiBuilder.Panel(canvas.transform, "StartMenu", new Color(0.16f, 0.18f, 0.22f, 0.98f));
@@ -113,8 +160,55 @@ public class DesktopController : Singleton<DesktopController>
         shl.offsetMax = Vector2.zero;
         UiBuilder.BindClick(shutdownButton, Shutdown);
         startMenu.SetActive(false);
-        RefreshShutdownState();
+        RefreshStartHint();
         RefreshTaskbar();
+    }
+
+    public void ShowClippet(string dialogueId = "start")
+    {
+        GameState.Instance.clippetUnlocked = true;
+        if (clippetLayer == null)
+            return;
+        if (clippet == null)
+            clippet = ClippetView.Create(clippetLayer);
+        if (!GameState.Instance.HasFlag("finishClippetDialogue_" + dialogueId))
+            clippet.Play(dialogueId);
+        else
+            ReleaseClippetLayer();
+    }
+
+    public void BringClippetToFront()
+    {
+        if (clippetLayer == null)
+            return;
+        clippetLayer.SetAsLastSibling();
+        if (startMenu != null && startMenu.activeSelf)
+            startMenu.transform.SetAsLastSibling();
+        if (toastGo != null)
+            toastGo.transform.SetAsLastSibling();
+        var overlay = canvas != null ? canvas.transform.Find("DayOverlay") : null;
+        if (overlay != null)
+            overlay.SetAsLastSibling();
+    }
+
+    public void ReleaseClippetLayer()
+    {
+        if (clippetLayer == null || WindowLayer == null)
+            return;
+        int windowsIndex = WindowLayer.GetSiblingIndex();
+        int clippetIndex = clippetLayer.GetSiblingIndex();
+        if (clippetIndex > windowsIndex)
+            clippetLayer.SetSiblingIndex(windowsIndex);
+    }
+
+    public void OnDayReadyToEnd()
+    {
+        RefreshStartHint();
+    }
+
+    void OnTodosChanged()
+    {
+        RefreshStartHint();
     }
 
     void ToggleStartMenu()
@@ -124,37 +218,78 @@ public class DesktopController : Singleton<DesktopController>
         startMenu.SetActive(!startMenu.activeSelf);
         if (startMenu.activeSelf)
             startMenu.transform.SetAsLastSibling();
-        RefreshShutdownState();
+        RefreshStartHint();
     }
 
     public void UnlockShutdown()
     {
-        GameState.Instance.shutdownUnlocked = true;
-        RefreshShutdownState();
+        RefreshStartHint();
     }
 
-    void RefreshShutdownState()
+    void RefreshStartHint()
     {
+        bool ready = TodoTracker.hasInitialized() && TodoTracker.Instance.CanEndDay(GameState.Instance.currentDay);
+        GameState.Instance.shutdownUnlocked = ready;
+        if (startHint != null)
+        {
+            startHint.gameObject.SetActive(ready);
+            if (!ready)
+                startHint.alpha = 0f;
+        }
+
         if (shutdownButton == null)
             return;
-        bool on = GameState.Instance.shutdownUnlocked;
-        shutdownButton.interactable = on;
+        shutdownButton.interactable = true;
         var img = shutdownButton.GetComponent<Image>();
         if (img != null)
-            img.color = on ? new Color(0.55f, 0.18f, 0.18f) : new Color(0.28f, 0.18f, 0.18f);
+            img.color = ready ? new Color(0.55f, 0.18f, 0.18f) : new Color(0.28f, 0.18f, 0.18f);
     }
 
     void Shutdown()
     {
-        if (!GameState.Instance.shutdownUnlocked)
+        if (startMenu != null)
+            startMenu.SetActive(false);
+        if (!TodoTracker.Instance.CanEndDay(GameState.Instance.currentDay))
+        {
+            ShowToast("Finish today's ToDo list before calling it a day.");
             return;
-        startMenu.SetActive(false);
+        }
         int next = GameState.Instance.currentDay + 1;
+        ShowDayOverlay(next, cheat: false);
+    }
+
+    void JumpToDay(int day)
+    {
+        if (day < 1 || day > 7)
+            return;
+        if (sessions.TryGetValue("discord", out var session) && session.discord != null && session.discord.BlocksDayCheat)
+            return;
+
+        GameState.Instance.SeedAllWebHistory();
+        ShowIcon("gmail");
+        ShowIcon("todo");
+        ShowIcon("web");
+        ShowIcon("discord");
+        ShowDayOverlay(day, cheat: true);
+    }
+
+    void ShowDayOverlay(int day, bool cheat)
+    {
+        if (canvas == null)
+            return;
+        var existing = canvas.transform.Find("DayOverlay");
+        if (existing != null)
+            DestroyImmediate(existing.gameObject);
+
+        if (startMenu != null)
+            startMenu.SetActive(false);
+
         var overlay = UiBuilder.Button(canvas.transform, "DayOverlay", Color.black);
+        overlay.name = "DayOverlay";
         var rt = overlay.GetComponent<RectTransform>();
         UiBuilder.Stretch(rt);
         overlay.transform.SetAsLastSibling();
-        var label = UiBuilder.Label(overlay.transform, "Day", "Day " + next, 42, Color.white, TextAnchor.MiddleCenter);
+        var label = UiBuilder.Label(overlay.transform, "Day", "Day " + day, 42, Color.white, TextAnchor.MiddleCenter);
         var lrt = label.rectTransform;
         lrt.anchorMin = Vector2.zero;
         lrt.anchorMax = Vector2.one;
@@ -162,7 +297,9 @@ public class DesktopController : Singleton<DesktopController>
         lrt.offsetMax = Vector2.zero;
         UiBuilder.BindClick(overlay, () =>
         {
-            GameState.Instance.currentDay = next;
+            if (cheat)
+                GameState.Instance.ApplyDayCheat(day);
+            GameState.Instance.currentDay = day;
             GameState.Instance.shutdownUnlocked = false;
             ReloadDesktop();
         });
@@ -172,6 +309,14 @@ public class DesktopController : Singleton<DesktopController>
     {
         windows.Clear();
         sessions.Clear();
+        clippet = null;
+        clippetLayer = null;
+        startHint = null;
+        startButton = null;
+        toastGo = null;
+        inspectFlash = null;
+        inspectFlashImage = null;
+        inspectCatcher = null;
         if (canvas != null)
             Destroy(canvas.gameObject);
         canvas = null;
@@ -179,8 +324,137 @@ public class DesktopController : Singleton<DesktopController>
         shutdownButton = null;
         taskbar = null;
         TodoTracker.Instance.InitDay(GameState.Instance.currentDay);
+        GameState.Instance.OnDayBegan();
         BuildDesktop();
         RefreshIcons();
+        if (GameState.Instance.clippetUnlocked)
+        {
+            string dialogue = GameState.Instance.currentDay <= 1 ? "start" : "day" + GameState.Instance.currentDay;
+            ShowClippet(dialogue);
+        }
+        OpenTodoForDay();
+        RefreshStartHint();
+        lastUnreadKey = null;
+        SetAbnormalInspectMode(false);
+    }
+
+    void OpenTodoForDay()
+    {
+        ShowIcon("todo");
+        OpenApp("todo", resetToInitial: false);
+        if (windows.TryGetValue("todo", out var todoWindow) && todoWindow != null)
+            todoWindow.PlaceTopRight(new Vector2(24f, 24f));
+    }
+
+    void Update()
+    {
+        if (startHint != null && startHint.gameObject.activeSelf)
+            startHint.alpha = 0.12f + 0.4f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.6f));
+
+        if (toastGo != null && Time.unscaledTime >= toastUntil)
+        {
+            Destroy(toastGo);
+            toastGo = null;
+        }
+
+        HandleDayCheat();
+        RefreshUnreadBadgesIfNeeded();
+        UpdateInspectFlash();
+        if (clippet != null)
+            clippet.RefreshInspectVisual();
+    }
+
+    void UpdateInspectFlash()
+    {
+        EnsureInspectFlash();
+        if (inspectFlash == null)
+            return;
+        bool armed = GameState.Instance.AbnormalInspectArmed;
+        if (!armed)
+        {
+            if (inspectFlash.gameObject.activeSelf)
+            {
+                inspectFlash.alpha = 0f;
+                inspectFlash.blocksRaycasts = false;
+                if (inspectFlashImage != null)
+                    inspectFlashImage.raycastTarget = false;
+                inspectFlash.gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        if (!inspectFlash.gameObject.activeSelf)
+            inspectFlash.gameObject.SetActive(true);
+        inspectFlash.blocksRaycasts = true;
+        if (inspectFlashImage != null)
+            inspectFlashImage.raycastTarget = true;
+        inspectFlash.transform.SetAsLastSibling();
+        if (toastGo != null)
+            toastGo.transform.SetAsLastSibling();
+        var overlay = canvas != null ? canvas.transform.Find("DayOverlay") : null;
+        if (overlay != null)
+            overlay.SetAsLastSibling();
+        if (clippetLayer != null)
+            clippetLayer.SetAsLastSibling();
+        inspectFlash.alpha = 0.06f + 0.1f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5.5f));
+    }
+
+    string lastUnreadKey;
+
+    void RefreshUnreadBadgesIfNeeded()
+    {
+        string key = (GameState.Instance.HasGmailUnread() ? "g" : "") + (GameState.Instance.HasDiscordAppUnread() ? "d" : "");
+        if (key == lastUnreadKey)
+            return;
+        lastUnreadKey = key;
+        RefreshIcons();
+        RefreshTaskbar();
+    }
+
+    public void InvalidateUnreadBadges()
+    {
+        lastUnreadKey = null;
+        RefreshUnreadBadgesIfNeeded();
+    }
+
+    void HandleDayCheat()
+    {
+        if (sessions.TryGetValue("discord", out var session) && session.discord != null && session.discord.BlocksDayCheat)
+            return;
+
+        for (int day = 1; day <= 7; day++)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha0 + day) || Input.GetKeyDown(KeyCode.Keypad0 + day))
+            {
+                JumpToDay(day);
+                return;
+            }
+        }
+    }
+
+    void ShowToast(string message)
+    {
+        if (canvas == null)
+            return;
+        if (toastGo != null)
+            Destroy(toastGo);
+
+        var panel = UiBuilder.Panel(canvas.transform, "Toast", new Color(0.12f, 0.13f, 0.16f, 0.95f));
+        toastGo = panel.gameObject;
+        var rt = panel.rectTransform;
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(520f, 48f);
+        rt.anchoredPosition = new Vector2(0f, TaskbarHeight + 52f);
+        var label = UiBuilder.Label(panel.transform, "T", message, 16, Color.white, TextAnchor.MiddleCenter, true);
+        var lrt = label.rectTransform;
+        lrt.anchorMin = Vector2.zero;
+        lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = new Vector2(12f, 4f);
+        lrt.offsetMax = new Vector2(-12f, -4f);
+        toastGo.transform.SetAsLastSibling();
+        toastUntil = Time.unscaledTime + 2.8f;
     }
 
     void RefreshTaskbar()
@@ -210,6 +484,8 @@ public class DesktopController : Singleton<DesktopController>
             icon.sprite = AppIconUtil.Load(appId);
             icon.preserveAspect = true;
             UiBuilder.Stretch(icon.rectTransform);
+            if (AppHasUnread(appId))
+                UiBuilder.UnreadDot(icon.transform, 10f, new Vector2(1f, 1f));
             var captured = appId;
             UiBuilder.BindClick(btn, () => OpenApp(captured, resetToInitial: false));
             index++;
@@ -268,6 +544,8 @@ public class DesktopController : Singleton<DesktopController>
         icon.sprite = AppIconUtil.Load(appId);
         icon.preserveAspect = true;
         icon.color = Color.white;
+        if (AppHasUnread(appId))
+            UiBuilder.UnreadDot(icon.transform, 14f, new Vector2(2f, 2f));
 
         var text = UiBuilder.Label(btn.transform, "Label", label, 16, Color.white, TextAnchor.UpperCenter, true);
         text.rectTransform.anchorMin = new Vector2(0f, 0f);
@@ -279,18 +557,101 @@ public class DesktopController : Singleton<DesktopController>
         UiBuilder.BindClick(btn, () => OpenApp(appId, resetToInitial: true));
     }
 
+    static bool AppHasUnread(string appId)
+    {
+        if (appId == "gmail")
+            return GameState.Instance.HasGmailUnread();
+        if (appId == "discord")
+            return GameState.Instance.HasDiscordAppUnread();
+        return false;
+    }
+
+    public void SetAbnormalInspectMode(bool armed)
+    {
+        GameState.Instance.AbnormalInspectArmed = armed;
+        EnsureInspectFlash();
+        if (inspectFlash != null)
+        {
+            inspectFlash.gameObject.SetActive(armed);
+            inspectFlash.alpha = armed ? 0.1f : 0f;
+            inspectFlash.blocksRaycasts = armed;
+            inspectFlash.interactable = armed;
+        }
+        if (inspectFlashImage != null)
+            inspectFlashImage.raycastTarget = armed;
+        if (clippet != null)
+            clippet.RefreshInspectVisual();
+        if (armed)
+            BringClippetToFront();
+        else
+            ReleaseClippetLayer();
+    }
+
+    public void ResolveInspectTarget(string type, string identifier)
+    {
+        var result = GameState.Instance.HandleAbnormalTarget(type, identifier);
+        if (result == GameState.InspectResult.Ignored)
+            return;
+        if (result == GameState.InspectResult.Found)
+        {
+            var info = GameState.Instance.FindAbnormal(type, identifier);
+            OnAbnormalFound(info != null ? info.clippet : null);
+            return;
+        }
+        OnInspectResult(result);
+    }
+
+    public void OnInspectResult(GameState.InspectResult result)
+    {
+        if (result == GameState.InspectResult.Ignored)
+            return;
+
+        GameState.Instance.InspectClickHandled = true;
+        if (result == GameState.InspectResult.Miss)
+        {
+            GameState.Instance.AbnormalInspectArmed = false;
+            SetAbnormalInspectMode(false);
+            if (clippet == null && clippetLayer != null)
+                clippet = ClippetView.Create(clippetLayer);
+            clippet?.Play("noAbnormal");
+            return;
+        }
+
+        if (result == GameState.InspectResult.AlreadyFound)
+        {
+            SetAbnormalInspectMode(false);
+            if (clippet == null && clippetLayer != null)
+                clippet = ClippetView.Create(clippetLayer);
+            clippet?.Play("abnormalAgain");
+        }
+    }
+
+    public void OnAbnormalFound(string clippetLine)
+    {
+        SetAbnormalInspectMode(false);
+        TodoTracker.Instance.Evaluate();
+        TodoTracker.Instance.ForceRefresh();
+
+        if (clippet == null && clippetLayer != null)
+            clippet = ClippetView.Create(clippetLayer);
+        if (clippet != null)
+        {
+            clippet.RefreshInspectVisual();
+            if (!string.IsNullOrWhiteSpace(clippetLine))
+                clippet.Say(clippetLine);
+        }
+
+        FocusApp("todo");
+        if (sessions.TryGetValue("todo", out var session) && session.todo != null)
+            session.todo.FlashAbnormalTodo();
+    }
+
     public void OpenApp(string appId, bool resetToInitial)
     {
         if (startMenu != null)
             startMenu.SetActive(false);
 
-        if (windows.TryGetValue(appId, out var existing) && existing != null && existing.gameObject.activeSelf)
-        {
-            existing.Focus();
-            return;
-        }
-
-        if (existing != null)
+        if (windows.TryGetValue(appId, out var existing) && existing != null)
         {
             existing.gameObject.SetActive(true);
             existing.Focus();
@@ -311,6 +672,11 @@ public class DesktopController : Singleton<DesktopController>
         PlaceDefault(window, appId);
         MountApp(window, appId);
         window.Focus();
+    }
+
+    public void FocusApp(string appId)
+    {
+        OpenApp(appId, resetToInitial: false);
     }
 
     public void OpenDiscord(string serverId, string channelId)
@@ -412,6 +778,8 @@ public class DesktopController : Singleton<DesktopController>
             window.transform.SetAsLastSibling();
         if (startMenu != null)
             startMenu.SetActive(false);
+        if (clippet != null && clippet.IsTalking)
+            BringClippetToFront();
     }
 
     public void OpenUrl(string url)
@@ -428,5 +796,42 @@ public class DesktopController : Singleton<DesktopController>
         OpenApp("web", resetToInitial: false);
         if (sessions.TryGetValue("web", out var session) && session.web != null)
             session.web.Navigate(url);
+    }
+}
+
+public class AbnormalInspectCatcher : MonoBehaviour, IPointerClickHandler
+{
+    static readonly List<RaycastResult> Hits = new List<RaycastResult>();
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+        if (!GameState.Instance.AbnormalInspectArmed)
+            return;
+
+        Hits.Clear();
+        if (EventSystem.current != null)
+            EventSystem.current.RaycastAll(eventData, Hits);
+
+        DiscordInspectTarget target = null;
+        for (int i = 0; i < Hits.Count; i++)
+        {
+            var go = Hits[i].gameObject;
+            if (go == null || go == gameObject)
+                continue;
+            if (go.transform == transform || go.transform.IsChildOf(transform))
+                continue;
+            target = go.GetComponent<DiscordInspectTarget>();
+            if (target == null)
+                target = go.GetComponentInParent<DiscordInspectTarget>();
+            if (target != null)
+                break;
+        }
+
+        if (target != null)
+            DesktopController.Instance.ResolveInspectTarget(target.type, target.identifier);
+        else
+            DesktopController.Instance.OnInspectResult(GameState.InspectResult.Miss);
     }
 }
