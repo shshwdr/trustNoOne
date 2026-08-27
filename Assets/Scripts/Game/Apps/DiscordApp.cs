@@ -27,6 +27,9 @@ public class DiscordApp : MonoBehaviour
     RectTransform serverList;
     RectTransform channelList;
     RectTransform messageList;
+    ScrollRect messageScroll;
+    readonly HashSet<string> shownMessageIds = new HashSet<string>();
+    string messagesChannelId;
     RectTransform memberList;
     Text chatTitle;
     Text composerText;
@@ -208,6 +211,7 @@ public class DiscordApp : MonoBehaviour
         caret.gameObject.SetActive(false);
 
         var scroll = UiBuilder.Scroll(chat, "Messages", out messageList);
+        messageScroll = scroll;
         var srt = scroll.GetComponent<RectTransform>();
         srt.anchorMin = Vector2.zero;
         srt.anchorMax = Vector2.one;
@@ -237,7 +241,7 @@ public class DiscordApp : MonoBehaviour
             icon.preserveAspect = true;
             UiBuilder.Stretch(icon.rectTransform);
             if (GameState.Instance.ServerHasUnread(server.identifier))
-                UiBuilder.UnreadDot(btn.transform, 11f, new Vector2(-1f, 1f));
+                UiBuilder.UnreadDot(btn.transform, 22f, new Vector2(-1f, 1f));
             var captured = server.identifier;
             UiBuilder.BindClick(btn, () => SelectServer(captured, null));
             y -= 48f;
@@ -301,7 +305,7 @@ public class DiscordApp : MonoBehaviour
             label.rectTransform.offsetMin = new Vector2(8f, 0f);
             label.rectTransform.offsetMax = new Vector2(-14f, 0f);
             if (GameState.Instance.ChannelHasUnread(channel.channelIdentifier))
-                UiBuilder.UnreadDot(btn.transform, 9f, new Vector2(-6f, 4f));
+                UiBuilder.UnreadDot(btn.transform, 18f, new Vector2(-6f, 4f));
             var captured = channel.channelIdentifier;
             UiBuilder.BindClick(btn, () => SelectChannel(captured));
             y -= 30f;
@@ -338,14 +342,44 @@ public class DiscordApp : MonoBehaviour
     {
         if (messageList == null)
             return;
-        ClearKids(messageList);
 
-        foreach (var msg in VisibleMessages())
+        if (messagesChannelId != currentChannel)
+        {
+            shownMessageIds.Clear();
+            messagesChannelId = currentChannel;
+        }
+
+        var visible = new List<DiscordMessageInfo>(VisibleMessages());
+        bool shouldScroll = false;
+        foreach (var msg in visible)
+        {
+            if (shownMessageIds.Contains(msg.identifier))
+                continue;
+            if (!msg.IsNoScroll)
+                shouldScroll = true;
+        }
+
+        ClearKids(messageList);
+        shownMessageIds.Clear();
+        foreach (var msg in visible)
         {
             AddMessageRow(msg);
+            shownMessageIds.Add(msg.identifier);
             if (GameState.Instance.IsDiscordUnread(msg))
                 GameState.Instance.MarkDiscordRead(msg.identifier);
         }
+
+        if (shouldScroll)
+            ScrollMessagesToBottom();
+    }
+
+    void ScrollMessagesToBottom()
+    {
+        if (messageScroll == null || messageList == null)
+            return;
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(messageList);
+        messageScroll.verticalNormalizedPosition = 0f;
     }
 
     void AddMessageRow(DiscordMessageInfo msg)
@@ -626,14 +660,26 @@ public class DiscordApp : MonoBehaviour
     {
         ClearKids(memberList);
 
+        var channelIds = new HashSet<string>();
+        foreach (var channel in CSVLoader.Instance.discordChannels)
+        {
+            if (channel.server == currentServer)
+                channelIds.Add(channel.channelIdentifier);
+        }
+
+        bool showAllSpeakers = currentServer == "brackeys";
         var names = CSVLoader.Instance.discordMessages
-            .Where(m => m.channel == currentChannel
+            .Where(m => channelIds.Contains(m.channel)
                 && m.sender != "system"
                 && !m.IsNoMember
-                && GameState.Instance.IsDiscordRevealed(m))
+                && (showAllSpeakers || GameState.Instance.IsDiscordRevealed(m)))
             .Select(m => AppIconUtil.DisplayName(m.sender))
             .Distinct()
             .ToList();
+
+        string me = AppIconUtil.DisplayName("me");
+        names.RemoveAll(n => n == me);
+        names.Insert(0, me);
 
         var header = UiBuilder.Label(memberList, "H", "Members  " + names.Count, 13, TextMute, TextAnchor.MiddleLeft);
         var hrt = header.rectTransform;

@@ -182,19 +182,38 @@ public static class UiBuilder
         return le;
     }
 
-    public static Image UnreadDot(Transform parent, float size, Vector2 inset)
+    public static Image UnreadDot(Transform parent, float size, Vector2 inset, bool topRight = false)
     {
-        var dot = Panel(parent, "Unread", new Color(0.94f, 0.18f, 0.22f));
-        dot.sprite = AppIconUtil.Circle();
-        dot.preserveAspect = true;
-        dot.raycastTarget = false;
-        var rt = dot.rectTransform;
-        rt.anchorMin = new Vector2(1f, 0f);
-        rt.anchorMax = new Vector2(1f, 0f);
-        rt.pivot = new Vector2(1f, 0f);
+        var badge = Panel(parent, "Unread", Color.white);
+        var sprite = AppIconUtil.LoadNewMessage();
+        if (sprite != null)
+        {
+            badge.sprite = sprite;
+            badge.preserveAspect = true;
+        }
+        else
+        {
+            badge.sprite = AppIconUtil.Circle();
+            badge.color = new Color(0.94f, 0.18f, 0.22f);
+            badge.preserveAspect = true;
+        }
+        badge.raycastTarget = false;
+        var rt = badge.rectTransform;
+        if (topRight)
+        {
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+        }
+        else
+        {
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(1f, 0f);
+        }
         rt.sizeDelta = new Vector2(size, size);
         rt.anchoredPosition = inset;
-        return dot;
+        return badge;
     }
 
     public static void BindClick(Button button, UnityAction action)

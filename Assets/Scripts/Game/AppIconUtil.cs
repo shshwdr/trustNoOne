@@ -1,30 +1,161 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public static class AppIconUtil
 {
+    static Sprite[] appIconSprites;
+    static Sprite newMessageSprite;
+    static bool mouseCursorApplied;
+
     public static Sprite Load(string appId)
     {
-        var sprite = Resources.Load<Sprite>("appIcon/" + appId);
+        return Load(appId, false);
+    }
+
+    public static Sprite Load(string appId, bool hover)
+    {
+        if (string.IsNullOrWhiteSpace(appId))
+            return MakeFallback("app");
+        string suffix = hover ? "_B" : "_A";
+        var sprite = LoadAppVariant(appId, suffix);
         if (sprite != null)
             return sprite;
+        // Prefer the other variant over procedural fallback.
+        sprite = LoadAppVariant(appId, hover ? "_A" : "_B");
+        if (sprite != null)
+            return sprite;
+        sprite = LoadSprite("appIcon/" + appId);
+        if (sprite != null)
+            return sprite;
+        return MakeFallback(appId);
+    }
 
-        var tex = Resources.Load<Texture2D>("appIcon/" + appId);
+    public static Sprite LoadNewMessage()
+    {
+        if (newMessageSprite != null)
+            return newMessageSprite;
+        newMessageSprite = LoadSprite("appIcon/NewMessage");
+        return newMessageSprite;
+    }
+
+    public static void ApplyMouseCursor()
+    {
+        if (mouseCursorApplied)
+            return;
+        var src = Resources.Load<Texture2D>("appIcon/MouseIcon");
+        if (src == null)
+        {
+            var sprite = LoadSprite("appIcon/MouseIcon");
+            if (sprite != null)
+                src = sprite.texture;
+        }
+        if (src == null)
+            return;
+
+        Texture2D cursorTex = src;
+        try
+        {
+            // Ensure CPU-accessible copy (Sprite import / compression often blocks SetCursor).
+            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(src, rt);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var copy = new Texture2D(src.width, src.height, TextureFormat.ARGB32, false);
+            copy.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
+            copy.Apply(false, false);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            cursorTex = copy;
+        }
+        catch (System.Exception)
+        {
+            cursorTex = src;
+        }
+
+        Cursor.SetCursor(cursorTex, Vector2.zero, CursorMode.Auto);
+        mouseCursorApplied = true;
+    }
+
+    public static void BindHover(Image image, string appId)
+    {
+        if (image == null || string.IsNullOrWhiteSpace(appId))
+            return;
+        var normal = Load(appId, false);
+        var hover = Load(appId, true);
+        image.sprite = normal;
+        var host = image.GetComponentInParent<Selectable>()?.gameObject ?? image.gameObject;
+        var hoverComp = host.GetComponent<AppIconHover>();
+        if (hoverComp == null)
+            hoverComp = host.AddComponent<AppIconHover>();
+        hoverComp.Bind(image, normal, hover);
+    }
+
+    static Sprite LoadAppVariant(string appId, string suffix)
+    {
+        string key = appId + suffix;
+        var direct = LoadSprite("appIcon/" + key);
+        if (direct != null)
+            return direct;
+
+        string display = null;
+        if (CSVLoader.hasInitialized())
+        {
+            var info = CSVLoader.Instance.GetApp(appId);
+            if (info != null && !string.IsNullOrWhiteSpace(info.displayName))
+                display = info.displayName.Trim();
+        }
+
+        EnsureAppIconCache();
+        if (appIconSprites == null)
+            return null;
+
+        for (int i = 0; i < appIconSprites.Length; i++)
+        {
+            var sp = appIconSprites[i];
+            if (sp == null || string.IsNullOrEmpty(sp.name))
+                continue;
+            if (!sp.name.EndsWith(suffix, System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            string baseName = sp.name.Substring(0, sp.name.Length - suffix.Length);
+            if (baseName.Equals(appId, System.StringComparison.OrdinalIgnoreCase))
+                return sp;
+            if (!string.IsNullOrEmpty(display) && baseName.Equals(display, System.StringComparison.OrdinalIgnoreCase))
+                return sp;
+            // e.g. todo → ToDoList_A
+            if (baseName.IndexOf(appId, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return sp;
+        }
+        return null;
+    }
+
+    static void EnsureAppIconCache()
+    {
+        if (appIconSprites != null)
+            return;
+        appIconSprites = Resources.LoadAll<Sprite>("appIcon");
+        if (appIconSprites == null)
+            appIconSprites = new Sprite[0];
+    }
+
+    static Sprite LoadSprite(string path)
+    {
+        var sprite = Resources.Load<Sprite>(path);
+        if (sprite != null)
+            return sprite;
+        var tex = Resources.Load<Texture2D>(path);
         if (tex != null)
             return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
-
-        return MakeFallback(appId);
+        return null;
     }
 
     public static Sprite LoadDiscord(string key)
     {
         if (string.IsNullOrEmpty(key) || key == "me")
             key = "Flavedo";
-        var sprite = Resources.Load<Sprite>("discordIcon/" + key);
+        var sprite = LoadSprite("discordIcon/" + key);
         if (sprite != null)
             return sprite;
-        var tex = Resources.Load<Texture2D>("discordIcon/" + key);
-        if (tex != null)
-            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
         return MakeLetter(key, ColorFromName(key));
     }
 
@@ -221,5 +352,33 @@ public static class AppIconUtil
         tex.Apply();
         tex.filterMode = FilterMode.Bilinear;
         return Sprite.Create(tex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 100f);
+    }
+}
+
+public class AppIconHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+{
+    Image target;
+    Sprite normal;
+    Sprite hover;
+
+    public void Bind(Image image, Sprite normalSprite, Sprite hoverSprite)
+    {
+        target = image;
+        normal = normalSprite;
+        hover = hoverSprite != null ? hoverSprite : normalSprite;
+        if (target != null && normal != null)
+            target.sprite = normal;
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (target != null && hover != null)
+            target.sprite = hover;
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        if (target != null && normal != null)
+            target.sprite = normal;
     }
 }

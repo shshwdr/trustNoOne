@@ -237,11 +237,7 @@ public class ClippetView : MonoBehaviour
     {
         GameState.Instance.InspectClickHandled = true;
 
-        // Day 2 guidance must be fully read before portrait clicks do anything.
-        if (GameState.Instance.currentDay >= 2 && !GameState.Instance.HasFlag("finishClippetDialogue_day2"))
-            return;
-
-        // While any Clippet bubble dialogue is open: no inspect arm, no click* dialogue.
+        // While any Clippet bubble dialogue is open: no inspect arm, no click dialogue.
         if (IsTalking)
             return;
 

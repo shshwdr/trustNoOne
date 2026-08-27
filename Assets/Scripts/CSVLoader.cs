@@ -86,16 +86,19 @@ public class DiscordMessageInfo
 
     public int VisibleDay => visibleDay;
 
-    public bool IsNoMember
+    public bool IsNoMember => HasSpecial("noMember") || HasSpecial("noMemeber");
+    public bool IsNoScroll => HasSpecial("noScroll");
+
+    public bool HasSpecial(string flag)
     {
-        get
+        if (string.IsNullOrWhiteSpace(special) || string.IsNullOrWhiteSpace(flag))
+            return false;
+        foreach (var part in special.Split('|'))
         {
-            if (string.IsNullOrWhiteSpace(special))
-                return false;
-            var s = special.Trim();
-            return s.Equals("noMember", System.StringComparison.OrdinalIgnoreCase)
-                || s.Equals("noMemeber", System.StringComparison.OrdinalIgnoreCase);
+            if (part.Trim().Equals(flag, System.StringComparison.OrdinalIgnoreCase))
+                return true;
         }
+        return false;
     }
 
     /// <summary>Text the player types in the composer. Falls back to message when input is empty.</summary>

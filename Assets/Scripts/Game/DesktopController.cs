@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class DesktopController : Singleton<DesktopController>
 {
-    public const float TaskbarHeight = 40f;
+    public const float TaskbarHeight = 60f;
     public RectTransform WindowLayer { get; private set; }
 
     Canvas canvas;
@@ -44,6 +44,7 @@ public class DesktopController : Singleton<DesktopController>
 
         UiBuilder.EnsureEventSystem();
         BuildDesktop();
+        AppIconUtil.ApplyMouseCursor();
         ShowIcon("gmail");
         ShowIcon("todo");
         OpenApp("todo", resetToInitial: false);
@@ -121,7 +122,7 @@ public class DesktopController : Singleton<DesktopController>
         srt.anchorMin = new Vector2(0f, 0f);
         srt.anchorMax = new Vector2(0f, 1f);
         srt.pivot = new Vector2(0f, 0.5f);
-        srt.sizeDelta = new Vector2(88f, 0f);
+        srt.sizeDelta = new Vector2(132f, 0f);
         srt.anchoredPosition = Vector2.zero;
         var hintImg = UiBuilder.Panel(start.transform, "Hint", Color.white);
         hintImg.raycastTarget = false;
@@ -131,7 +132,7 @@ public class DesktopController : Singleton<DesktopController>
         startHint.interactable = false;
         startHint.alpha = 0f;
         hintImg.gameObject.SetActive(false);
-        UiBuilder.Label(start.transform, "L", "Start", 16, Color.white, TextAnchor.MiddleCenter);
+        UiBuilder.Label(start.transform, "L", "Start", 20, Color.white, TextAnchor.MiddleCenter);
         var sl = start.transform.Find("L").GetComponent<RectTransform>();
         sl.anchorMin = Vector2.zero;
         sl.anchorMax = Vector2.one;
@@ -146,7 +147,7 @@ public class DesktopController : Singleton<DesktopController>
         mrt.anchorMin = new Vector2(0f, 0f);
         mrt.anchorMax = new Vector2(0f, 0f);
         mrt.pivot = new Vector2(0f, 0f);
-        mrt.sizeDelta = new Vector2(180f, 52f);
+        mrt.sizeDelta = new Vector2(220f, 72f);
         mrt.anchoredPosition = new Vector2(8f, TaskbarHeight + 6f);
         shutdownButton = UiBuilder.Button(menu.transform, "Shutdown", new Color(0.28f, 0.18f, 0.18f));
         UiBuilder.Stretch(shutdownButton.GetComponent<RectTransform>());
@@ -478,14 +479,14 @@ public class DesktopController : Singleton<DesktopController>
             var rt = btn.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0f, 0.5f);
             rt.anchorMax = new Vector2(0f, 0.5f);
-            rt.sizeDelta = new Vector2(32f, 32f);
-            rt.anchoredPosition = new Vector2(110f + index * 38f, 0f);
+            rt.sizeDelta = new Vector2(48f, 48f);
+            rt.anchoredPosition = new Vector2(160f + index * 56f, 0f);
             var icon = UiBuilder.Panel(btn.transform, "I", Color.white);
-            icon.sprite = AppIconUtil.Load(appId);
+            AppIconUtil.BindHover(icon, appId);
             icon.preserveAspect = true;
             UiBuilder.Stretch(icon.rectTransform);
             if (AppHasUnread(appId))
-                UiBuilder.UnreadDot(icon.transform, 10f, new Vector2(1f, 1f));
+                UiBuilder.UnreadDot(icon.transform, 28f, new Vector2(1f, 1f));
             var captured = appId;
             UiBuilder.BindClick(btn, () => OpenApp(captured, resetToInitial: false));
             index++;
@@ -531,27 +532,32 @@ public class DesktopController : Singleton<DesktopController>
         rt.anchorMin = new Vector2(0f, 1f);
         rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 1f);
-        rt.sizeDelta = new Vector2(100f, 110f);
-        rt.anchoredPosition = new Vector2(24f, -20f - index * 122f);
+        const int iconsPerColumn = 3;
+        const float colW = 160f;
+        const float rowH = 183f;
+        int col = index / iconsPerColumn;
+        int row = index % iconsPerColumn;
+        rt.sizeDelta = new Vector2(150f, 165f);
+        rt.anchoredPosition = new Vector2(24f + col * colW, -20f - row * rowH);
 
         var icon = UiBuilder.Panel(btn.transform, "Image", Color.white);
         var iconRt = icon.rectTransform;
         iconRt.anchorMin = new Vector2(0.5f, 1f);
         iconRt.anchorMax = new Vector2(0.5f, 1f);
         iconRt.pivot = new Vector2(0.5f, 1f);
-        iconRt.sizeDelta = new Vector2(64f, 64f);
+        iconRt.sizeDelta = new Vector2(96f, 96f);
         iconRt.anchoredPosition = new Vector2(0f, -4f);
-        icon.sprite = AppIconUtil.Load(appId);
+        AppIconUtil.BindHover(icon, appId);
         icon.preserveAspect = true;
         icon.color = Color.white;
         if (AppHasUnread(appId))
-            UiBuilder.UnreadDot(icon.transform, 14f, new Vector2(2f, 2f));
+            UiBuilder.UnreadDot(icon.transform, 36f, new Vector2(-6f, -6f), topRight: true);
 
-        var text = UiBuilder.Label(btn.transform, "Label", label, 16, Color.white, TextAnchor.UpperCenter, true);
+        var text = UiBuilder.Label(btn.transform, "Label", label, 20, Color.white, TextAnchor.UpperCenter, true);
         text.rectTransform.anchorMin = new Vector2(0f, 0f);
         text.rectTransform.anchorMax = new Vector2(1f, 0f);
         text.rectTransform.pivot = new Vector2(0.5f, 0f);
-        text.rectTransform.sizeDelta = new Vector2(0f, 36f);
+        text.rectTransform.sizeDelta = new Vector2(0f, 48f);
         text.rectTransform.anchoredPosition = new Vector2(0f, 2f);
 
         UiBuilder.BindClick(btn, () => OpenApp(appId, resetToInitial: true));
