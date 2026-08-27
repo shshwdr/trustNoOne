@@ -66,6 +66,7 @@ public class DiscordApp : MonoBehaviour
         memberRt.sizeDelta = new Vector2(MemberW, 0f);
         memberRt.offsetMin = new Vector2(-MemberW, 0f);
         memberRt.offsetMax = Vector2.zero;
+        memberList.gameObject.AddComponent<RectMask2D>();
 
         var chatRt = chat;
         chatRt.offsetMin = new Vector2(ServerW + ChannelW, 0f);
@@ -384,6 +385,9 @@ public class DiscordApp : MonoBehaviour
 
     void AddMessageRow(DiscordMessageInfo msg)
     {
+        if (msg != null && msg.IsAddIcon)
+            GameState.Instance.UnlockExtraDesktopIcon();
+
         if (TryParseTeamInvite(msg.message, out var inviteServerId))
         {
             AddTeamInviteRow(msg, inviteServerId);
@@ -914,7 +918,7 @@ public class DiscordApp : MonoBehaviour
                 firstUrl = url;
             if (string.IsNullOrEmpty(label))
                 label = url;
-            return $"<color=#5B8CFF>{label}</color>";
+            return $"<color=#5B8CFFFF>{label}</color>";
         });
         body.supportRichText = true;
         body.text = display;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -10,18 +11,27 @@ public class ClippetView : MonoBehaviour
     const float BubbleW = 280f;
     const float BubbleH = 150f;
 
+    static readonly Regex LinkTag = new Regex(
+        @"<link=([^>]+)>(.*?)</link>",
+        RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
     public bool IsTalking => bubble != null && bubble.gameObject.activeSelf;
+    public bool IsPlaying(string id) => IsTalking && dialogueId == id;
 
     RectTransform bubble;
     Text speech;
+    RectTransform speechFlow;
     Text hint;
     Image portrait;
     Button bubbleButton;
     GameObject choiceRow;
+    GameObject restartRow;
     string dialogueId;
     List<ClippetLine> lines = new List<ClippetLine>();
     int index;
     bool choicesActive;
+    bool waitingForLink;
+    bool waitingForRestart;
 
     public static ClippetView Create(Transform parent)
     {
@@ -81,6 +91,23 @@ public class ClippetView : MonoBehaviour
         srt.offsetMin = new Vector2(14f, 36f);
         srt.offsetMax = new Vector2(-12f, -12f);
 
+        var flow = UiBuilder.Panel(view.bubble, "SpeechFlow", Color.clear);
+        flow.raycastTarget = false;
+        view.speechFlow = flow.rectTransform;
+        view.speechFlow.anchorMin = Vector2.zero;
+        view.speechFlow.anchorMax = Vector2.one;
+        view.speechFlow.offsetMin = new Vector2(14f, 36f);
+        view.speechFlow.offsetMax = new Vector2(-12f, -12f);
+        var vlg = flow.gameObject.AddComponent<VerticalLayoutGroup>();
+        vlg.childAlignment = TextAnchor.UpperLeft;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = true;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+        vlg.spacing = 0f;
+        vlg.padding = new RectOffset(0, 0, 0, 0);
+        flow.gameObject.SetActive(false);
+
         view.hint = UiBuilder.Label(view.bubble, "Hint", "Click to continue", 12, new Color(0.45f, 0.45f, 0.42f), TextAnchor.LowerRight);
         var hrt = view.hint.rectTransform;
         hrt.anchorMin = Vector2.zero;
@@ -89,6 +116,7 @@ public class ClippetView : MonoBehaviour
         hrt.offsetMax = new Vector2(-12f, 0f);
 
         view.BuildChoices();
+        view.BuildRestart();
         view.HideBubble();
         return view;
     }
@@ -130,12 +158,37 @@ public class ClippetView : MonoBehaviour
         SetChoicesVisible(false);
     }
 
+    void BuildRestart()
+    {
+        var row = UiBuilder.Panel(bubble, "Restart", Color.clear);
+        row.raycastTarget = false;
+        restartRow = row.gameObject;
+        var rt = row.rectTransform;
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(0f, 34f);
+        rt.anchoredPosition = new Vector2(0f, 6f);
+
+        var btn = UiBuilder.Button(row.transform, "RestartBtn", new Color(0.72f, 0.88f, 0.62f));
+        UiBuilder.Stretch(btn.GetComponent<RectTransform>());
+        btn.GetComponent<RectTransform>().offsetMin = new Vector2(12f, 0f);
+        btn.GetComponent<RectTransform>().offsetMax = new Vector2(-12f, 0f);
+        var label = UiBuilder.Label(btn.transform, "L", "restart game", 15, UiBuilder.TextDark, TextAnchor.MiddleCenter);
+        label.fontStyle = FontStyle.Bold;
+        Fill(label.rectTransform);
+        UiBuilder.BindClick(btn, OnRestartGame);
+        restartRow.SetActive(false);
+    }
+
     public void Play(string id)
     {
         dialogueId = id;
         lines = CSVLoader.Instance.GetClippetDialogue(id);
         index = 0;
         choicesActive = false;
+        waitingForLink = false;
+        waitingForRestart = false;
         if (lines.Count == 0)
         {
             HideBubble();
@@ -150,7 +203,7 @@ public class ClippetView : MonoBehaviour
     void Advance()
     {
         GameState.Instance.InspectClickHandled = true;
-        if (choicesActive)
+        if (choicesActive || waitingForLink || waitingForRestart)
             return;
         if (lines == null || lines.Count == 0 || !bubble.gameObject.activeSelf)
             return;
@@ -169,11 +222,43 @@ public class ClippetView : MonoBehaviour
     {
         if (index < 0 || index >= lines.Count)
             return;
-        speech.text = lines[index].text;
-        bool showChoices = dialogueId == "click" && lines[index].isEnd;
+
+        var line = lines[index];
+        waitingForLink = false;
+        waitingForRestart = RequiresRestart(line);
+        bool showChoices = dialogueId == "click" && line.isEnd && !waitingForRestart;
+
+        ClearSpeechFlow();
+        if (TryParseLink(line.text, out var prefix, out var url, out var label, out var suffix))
+        {
+            waitingForLink = true;
+            speech.text = "";
+            speech.enabled = false;
+            BuildLinkedSpeech(prefix, url, label, suffix);
+            hint.text = "Click the link to continue";
+        }
+        else
+        {
+            speech.enabled = true;
+            speech.text = line.text;
+            if (speechFlow != null)
+                speechFlow.gameObject.SetActive(false);
+            if (!showChoices && !waitingForRestart)
+                hint.text = line.isEnd ? "Click to close" : "Click to continue";
+        }
+
         SetChoicesVisible(showChoices);
-        if (!showChoices)
-            hint.text = lines[index].isEnd ? "Click to close" : "Click to continue";
+        SetRestartVisible(waitingForRestart);
+        ApplyBubbleChrome();
+    }
+
+    bool RequiresRestart(ClippetLine line)
+    {
+        if (line == null)
+            return false;
+        if (line.HasAction("restart"))
+            return true;
+        return dialogueId == "end" && line.isEnd;
     }
 
     void SetChoicesVisible(bool on)
@@ -181,14 +266,40 @@ public class ClippetView : MonoBehaviour
         choicesActive = on;
         if (choiceRow != null)
             choiceRow.SetActive(on);
-        if (hint != null)
-            hint.gameObject.SetActive(!on);
+        ApplyBubbleChrome();
+    }
+
+    void SetRestartVisible(bool on)
+    {
+        waitingForRestart = on;
+        if (restartRow != null)
+            restartRow.SetActive(on);
+        ApplyBubbleChrome();
+    }
+
+    void ApplyBubbleChrome()
+    {
+        bool blockAdvance = choicesActive || waitingForLink || waitingForRestart;
         if (bubbleButton != null)
-            bubbleButton.interactable = !on;
+            bubbleButton.interactable = !blockAdvance;
+        if (hint != null)
+            hint.gameObject.SetActive(!choicesActive && !waitingForRestart);
+        float bottom = (choicesActive || waitingForRestart) ? 44f : 22f;
+        StretchSpeech(bottom);
+    }
+
+    void StretchSpeech(float bottom)
+    {
         if (speech != null)
         {
             var srt = speech.rectTransform;
-            srt.offsetMin = new Vector2(14f, on ? 44f : 22f);
+            srt.offsetMin = new Vector2(14f, bottom);
+            srt.offsetMax = new Vector2(-12f, -12f);
+        }
+        if (speechFlow != null)
+        {
+            speechFlow.offsetMin = new Vector2(14f, bottom);
+            speechFlow.offsetMax = new Vector2(-12f, -12f);
         }
     }
 
@@ -214,9 +325,18 @@ public class ClippetView : MonoBehaviour
         Finish();
     }
 
+    void OnRestartGame()
+    {
+        GameState.Instance.InspectClickHandled = true;
+        if (DesktopController.hasInitialized())
+            DesktopController.Instance.RestartGame();
+    }
+
     void Finish()
     {
         SetChoicesVisible(false);
+        SetRestartVisible(false);
+        waitingForLink = false;
         HideBubble();
         if (!string.IsNullOrEmpty(dialogueId))
             GameState.Instance.FinishClippetDialogue(dialogueId);
@@ -228,6 +348,8 @@ public class ClippetView : MonoBehaviour
         dialogueId = "";
         lines = new List<ClippetLine> { new ClippetLine { text = text ?? "", isEnd = true } };
         index = 0;
+        waitingForLink = false;
+        waitingForRestart = false;
         bubble.gameObject.SetActive(true);
         ShowCurrent();
         DesktopController.Instance.BringClippetToFront();
@@ -283,10 +405,177 @@ public class ClippetView : MonoBehaviour
     void HideBubble()
     {
         SetChoicesVisible(false);
+        SetRestartVisible(false);
+        waitingForLink = false;
+        ClearSpeechFlow();
         if (bubble != null)
             bubble.gameObject.SetActive(false);
         if (DesktopController.hasInitialized() && !GameState.Instance.AbnormalInspectArmed)
             DesktopController.Instance.ReleaseClippetLayer();
+    }
+
+    static bool TryParseLink(string raw, out string prefix, out string url, out string label, out string suffix)
+    {
+        prefix = "";
+        url = "";
+        label = "";
+        suffix = "";
+        if (string.IsNullOrEmpty(raw))
+            return false;
+        var match = LinkTag.Match(raw);
+        if (!match.Success)
+            return false;
+        prefix = raw.Substring(0, match.Index);
+        url = (match.Groups[1].Value ?? "").Trim();
+        label = match.Groups[2].Value;
+        suffix = raw.Substring(match.Index + match.Length);
+        return !string.IsNullOrEmpty(url);
+    }
+
+    void BuildLinkedSpeech(string prefix, string url, string label, string suffix)
+    {
+        if (speechFlow == null)
+            return;
+        speechFlow.gameObject.SetActive(true);
+        ClearSpeechFlow();
+
+        float maxW = speechFlow.rect.width;
+        if (maxW < 8f)
+            maxW = BubbleW - 26f;
+
+        var pieces = new List<SpeechPiece>();
+        AddTextChunks(pieces, prefix);
+        pieces.Add(new SpeechPiece { text = string.IsNullOrEmpty(label) ? url : label, url = url });
+        AddTextChunks(pieces, suffix);
+
+        Transform line = NewSpeechLine();
+        float used = 0f;
+        for (int i = 0; i < pieces.Count; i++)
+        {
+            var piece = pieces[i];
+            float w = MeasureWidth(piece.text);
+            if (used > 0f && used + w > maxW)
+            {
+                line = NewSpeechLine();
+                used = 0f;
+            }
+
+            if (!string.IsNullOrEmpty(piece.url))
+                AddLinkWord(line, piece.text, piece.url);
+            else
+                AddPlainWord(line, piece.text);
+            used += w;
+        }
+    }
+
+    struct SpeechPiece
+    {
+        public string text;
+        public string url;
+    }
+
+    static void AddTextChunks(List<SpeechPiece> pieces, string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+        foreach (Match match in Regex.Matches(text, @"\s*\S+\s*"))
+        {
+            if (match.Success && match.Length > 0)
+                pieces.Add(new SpeechPiece { text = match.Value });
+        }
+    }
+
+    Transform NewSpeechLine()
+    {
+        var img = UiBuilder.Panel(speechFlow, "Line", Color.clear);
+        img.raycastTarget = false;
+        var le = img.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = 20f;
+        le.preferredHeight = 20f;
+        le.flexibleWidth = 1f;
+        var h = img.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.childAlignment = TextAnchor.MiddleLeft;
+        h.spacing = 0f;
+        h.childControlWidth = true;
+        h.childControlHeight = true;
+        h.childForceExpandWidth = false;
+        h.childForceExpandHeight = true;
+        h.padding = new RectOffset(0, 0, 0, 0);
+        return img.transform;
+    }
+
+    void AddPlainWord(Transform line, string word)
+    {
+        var label = UiBuilder.Label(line, "W", word, 16, UiBuilder.TextDark, TextAnchor.MiddleLeft, false);
+        label.horizontalOverflow = HorizontalWrapMode.Overflow;
+        float w = Mathf.Max(1f, label.preferredWidth);
+        var le = label.gameObject.AddComponent<LayoutElement>();
+        le.minWidth = w;
+        le.preferredWidth = w;
+        le.flexibleWidth = 0f;
+    }
+
+    void AddLinkWord(Transform line, string word, string url)
+    {
+        var btn = UiBuilder.Button(line, "Link", Color.clear);
+        var colors = btn.colors;
+        colors.normalColor = Color.clear;
+        colors.highlightedColor = new Color(1f, 1f, 1f, 0.12f);
+        colors.pressedColor = new Color(1f, 1f, 1f, 0.2f);
+        btn.colors = colors;
+        var text = UiBuilder.Label(btn.transform, "T", word, 16, UiBuilder.LinkBlue, TextAnchor.MiddleLeft, false);
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.fontStyle = FontStyle.Bold;
+        float w = Mathf.Max(12f, text.preferredWidth);
+        var le = btn.gameObject.AddComponent<LayoutElement>();
+        le.minWidth = w;
+        le.preferredWidth = w;
+        le.minHeight = 20f;
+        le.preferredHeight = 20f;
+        le.flexibleWidth = 0f;
+        Fill(text.rectTransform);
+
+        var underline = UiBuilder.Panel(btn.transform, "Underline", UiBuilder.LinkBlue);
+        underline.raycastTarget = false;
+        var urt = underline.rectTransform;
+        urt.anchorMin = new Vector2(0f, 0f);
+        urt.anchorMax = new Vector2(1f, 0f);
+        urt.pivot = new Vector2(0.5f, 0f);
+        urt.sizeDelta = new Vector2(0f, 1.5f);
+        urt.anchoredPosition = new Vector2(0f, 2f);
+
+        var captured = url;
+        UiBuilder.BindClick(btn, () => OnSpeechLinkClicked(captured));
+    }
+
+    float MeasureWidth(string word)
+    {
+        if (string.IsNullOrEmpty(word) || speech == null)
+            return 8f;
+        var settings = speech.GetGenerationSettings(new Vector2(1000f, 40f));
+        settings.richText = false;
+        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+        var gen = new TextGenerator();
+        return Mathf.Max(1f, gen.GetPreferredWidth(word, settings));
+    }
+
+    void OnSpeechLinkClicked(string url)
+    {
+        GameState.Instance.InspectClickHandled = true;
+        if (string.IsNullOrWhiteSpace(url) || !waitingForLink)
+            return;
+        Application.OpenURL(url.Trim());
+        waitingForLink = false;
+        ApplyBubbleChrome();
+        Advance();
+    }
+
+    void ClearSpeechFlow()
+    {
+        if (speechFlow == null)
+            return;
+        for (int i = speechFlow.childCount - 1; i >= 0; i--)
+            DestroyImmediate(speechFlow.GetChild(i).gameObject);
     }
 
     static void Fill(RectTransform rt)

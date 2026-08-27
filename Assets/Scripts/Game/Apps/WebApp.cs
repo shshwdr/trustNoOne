@@ -31,12 +31,15 @@ public class WebApp : MonoBehaviour
         UiBuilder.BindClick(histBtn, ShowHistoryPage);
 
         var addrBg = UiBuilder.Panel(toolbar.transform, "AddressBg", Color.white);
+        addrBg.gameObject.AddComponent<RectMask2D>();
         var addrRt = addrBg.rectTransform;
         addrRt.anchorMin = Vector2.zero;
         addrRt.anchorMax = Vector2.one;
         addrRt.offsetMin = new Vector2(8f, 5f);
         addrRt.offsetMax = new Vector2(-110f, -5f);
         addressText = UiBuilder.Label(addrBg.transform, "Address", "", 16, UiBuilder.TextDark, TextAnchor.MiddleLeft);
+        addressText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        addressText.verticalOverflow = VerticalWrapMode.Truncate;
         var at = addressText.rectTransform;
         at.anchorMin = Vector2.zero;
         at.anchorMax = Vector2.one;
@@ -127,6 +130,8 @@ public class WebApp : MonoBehaviour
             SteamPapersPleasePage.Build(pageHost);
         else if (page.prefab == "notHuman")
             SteamNoHumanPage.Build(pageHost);
+        else if (page.prefab == "paypal")
+            PaypalRequestPage.Build(pageHost, page.url);
         else
             ShowUnavailable(page.url);
     }

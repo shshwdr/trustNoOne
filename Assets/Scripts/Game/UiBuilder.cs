@@ -84,6 +84,7 @@ public static class UiBuilder
         text.horizontalOverflow = wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Overflow;
         text.raycastTarget = false;
+        text.supportRichText = true;
         text.text = content;
         return text;
     }

@@ -18,6 +18,12 @@ public class GameState : Singleton<GameState>
     public bool AbnormalInspectArmed;
     public bool InspectClickHandled;
 
+    public const string FlagWindowsSecurityOff = "windowsSecurityOff";
+    public const string FlagAddDesktopIcon = "addDesktopIcon";
+
+    public bool WindowsSecurityOffVisible => currentDay >= 2 && HasFlag(FlagWindowsSecurityOff);
+    public bool ExtraDesktopIconVisible => HasFlag(FlagAddDesktopIcon);
+
     public enum InspectResult
     {
         Ignored,
@@ -46,6 +52,23 @@ public class GameState : Singleton<GameState>
         dayBeganAt = Time.unscaledTime;
     }
 
+    public void ResetAll()
+    {
+        currentDay = 1;
+        shutdownUnlocked = false;
+        clippetUnlocked = false;
+        dayBeganAt = Time.unscaledTime;
+        flags.Clear();
+        sentDiscord.Clear();
+        readDiscord.Clear();
+        discordCompletedAt.Clear();
+        webVisitedAt.Clear();
+        foundAbnormals.Clear();
+        browserHistory.Clear();
+        AbnormalInspectArmed = false;
+        InspectClickHandled = false;
+    }
+
     public bool WasDiscordSent(string id) => sentDiscord.Contains(id);
     public bool WasDiscordRead(string id) => readDiscord.Contains(id);
 
@@ -56,6 +79,7 @@ public class GameState : Singleton<GameState>
         sentDiscord.Add(id);
         discordCompletedAt[id] = Time.unscaledTime;
         SetFlag("discordSend_" + id);
+        TryUnlockAddIconFromMessage(id);
         if (DesktopController.hasInitialized())
             DesktopController.Instance.InvalidateUnreadBadges();
     }
@@ -67,6 +91,7 @@ public class GameState : Singleton<GameState>
         readDiscord.Add(id);
         discordCompletedAt[id] = Time.unscaledTime;
         TodoTracker.Instance.Evaluate();
+        TryUnlockAddIconFromMessage(id);
         if (DesktopController.hasInitialized())
             DesktopController.Instance.InvalidateUnreadBadges();
     }
@@ -390,6 +415,8 @@ public class GameState : Singleton<GameState>
 
         foundAbnormals.Add(match.Key);
         AbnormalInspectArmed = false;
+        if (currentDay == 2)
+            SetFlag(FlagWindowsSecurityOff);
         return InspectResult.Found;
     }
 
@@ -497,6 +524,47 @@ public class GameState : Singleton<GameState>
             else
                 MarkDiscordRead(msg.identifier);
         }
+        ApplyDiscordSpecials(refreshUi: false);
+    }
+
+    public void ApplyDiscordSpecials(bool refreshUi = true)
+    {
+        if (!CSVLoader.hasInitialized() || HasFlag(FlagAddDesktopIcon))
+            return;
+        foreach (var msg in CSVLoader.Instance.discordMessages)
+        {
+            if (!msg.IsAddIcon || !IsAddIconConversationComplete(msg))
+                continue;
+            UnlockExtraDesktopIcon(refreshUi);
+            return;
+        }
+    }
+
+    public void UnlockExtraDesktopIcon(bool refreshUi = true)
+    {
+        if (!SetFlag(FlagAddDesktopIcon))
+            return;
+        if (refreshUi && DesktopController.hasInitialized())
+            DesktopController.Instance.RefreshDesktopVisuals();
+    }
+
+    void TryUnlockAddIconFromMessage(string id)
+    {
+        if (string.IsNullOrEmpty(id) || !CSVLoader.hasInitialized())
+            return;
+        if (!CSVLoader.Instance.discordMessageMap.TryGetValue(id, out var msg) || msg == null)
+            return;
+        if (msg.IsAddIcon)
+            UnlockExtraDesktopIcon();
+    }
+
+    bool IsAddIconConversationComplete(DiscordMessageInfo msg)
+    {
+        if (msg == null)
+            return false;
+        if (msg.sender == "me")
+            return WasDiscordSent(msg.identifier);
+        return IsDiscordRevealed(msg);
     }
 
     bool DependsOnDayOrLater(DiscordMessageInfo msg, int day)

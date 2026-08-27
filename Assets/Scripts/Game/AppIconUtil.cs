@@ -77,18 +77,136 @@ public static class AppIconUtil
         mouseCursorApplied = true;
     }
 
-    public static void BindHover(Image image, string appId)
+    public static void BindHover(Image image, string appId, bool invert = false)
     {
         if (image == null || string.IsNullOrWhiteSpace(appId))
             return;
-        var normal = Load(appId, false);
-        var hover = Load(appId, true);
+        var normal = Load(appId, invert);
+        var hover = Load(appId, !invert);
         image.sprite = normal;
         var host = image.GetComponentInParent<Selectable>()?.gameObject ?? image.gameObject;
         var hoverComp = host.GetComponent<AppIconHover>();
         if (hoverComp == null)
             hoverComp = host.AddComponent<AppIconHover>();
         hoverComp.Bind(image, normal, hover);
+    }
+
+    static Sprite windowsSecurityOffSprite;
+
+    public static Sprite WindowsSecurityOff()
+    {
+        var file = LoadSprite("appIcon/windowsSecurityOff");
+        if (file != null)
+            return file;
+        if (windowsSecurityOffSprite != null)
+            return windowsSecurityOffSprite;
+
+        const int s = 64;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color[s * s];
+        for (int i = 0; i < pixels.Length; i++)
+            pixels[i] = Color.clear;
+
+        var gold = new Color(0.98f, 0.72f, 0.08f, 1f);
+        var blue = new Color(0.00f, 0.47f, 0.83f, 1f);
+        var outline = new Color(0.07f, 0.16f, 0.30f, 1f);
+        var red = new Color(0.91f, 0.12f, 0.16f, 1f);
+        var white = Color.white;
+
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float shield = ShieldCoverage(x + 0.5f, y + 0.5f);
+                if (shield <= 0f)
+                    continue;
+                bool edge = ShieldCoverage(x - 0.5f, y + 0.5f) <= 0f
+                    || ShieldCoverage(x + 1.5f, y + 0.5f) <= 0f
+                    || ShieldCoverage(x + 0.5f, y - 0.5f) <= 0f
+                    || ShieldCoverage(x + 0.5f, y + 1.5f) <= 0f;
+                var fill = x < 32 ? gold : blue;
+                var pixel = Color.Lerp(fill, outline, edge ? 0.85f : 0f);
+                if (shield < 1f)
+                    pixel.a *= shield;
+                pixels[y * s + x] = pixel;
+            }
+        }
+
+        const float rcx = 40f;
+        const float rcy = 22f;
+        const float rr = 15.5f;
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float dx = x + 0.5f - rcx;
+                float dy = y + 0.5f - rcy;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d > rr + 0.6f)
+                    continue;
+                float a = Mathf.Clamp01(rr + 0.6f - d);
+                var prev = pixels[y * s + x];
+                var badge = d > rr - 1.2f ? Color.Lerp(red, outline, 0.35f) : red;
+                badge.a = a;
+                pixels[y * s + x] = AlphaOver(prev, badge);
+            }
+        }
+
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float px = x + 0.5f - rcx;
+                float py = y + 0.5f - rcy;
+                float u = (px + py) / 1.4142f;
+                float v = (py - px) / 1.4142f;
+                bool arm = (Mathf.Abs(u) <= 8.2f && Mathf.Abs(v) <= 2.1f)
+                    || (Mathf.Abs(v) <= 8.2f && Mathf.Abs(u) <= 2.1f);
+                if (!arm)
+                    continue;
+                float dx = px;
+                float dy = py;
+                if (dx * dx + dy * dy > (rr - 2.4f) * (rr - 2.4f))
+                    continue;
+                var prev = pixels[y * s + x];
+                pixels[y * s + x] = AlphaOver(prev, white);
+            }
+        }
+
+        tex.SetPixels(pixels);
+        tex.Apply();
+        windowsSecurityOffSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f);
+        return windowsSecurityOffSprite;
+    }
+
+    static float ShieldCoverage(float x, float y)
+    {
+        const float cx = 32f;
+        const float top = 54f;
+        const float bottom = 7f;
+        const float half = 21f;
+        if (y > top || y < bottom)
+            return 0f;
+        float t = (top - y) / (top - bottom);
+        float halfW = t < 0.42f ? half : half * (1f - (t - 0.42f) / 0.58f);
+        float dx = Mathf.Abs(x - cx);
+        if (dx > halfW)
+            return 0f;
+        return Mathf.Clamp01(halfW - dx);
+    }
+
+    static Color AlphaOver(Color under, Color over)
+    {
+        float a = over.a + under.a * (1f - over.a);
+        if (a <= 0.0001f)
+            return Color.clear;
+        float ia = 1f - over.a;
+        return new Color(
+            (over.r * over.a + under.r * under.a * ia) / a,
+            (over.g * over.a + under.g * under.a * ia) / a,
+            (over.b * over.a + under.b * under.a * ia) / a,
+            a);
     }
 
     static Sprite LoadAppVariant(string appId, string suffix)

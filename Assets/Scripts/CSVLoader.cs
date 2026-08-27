@@ -88,6 +88,7 @@ public class DiscordMessageInfo
 
     public bool IsNoMember => HasSpecial("noMember") || HasSpecial("noMemeber");
     public bool IsNoScroll => HasSpecial("noScroll");
+    public bool IsAddIcon => HasSpecial("addIcon");
 
     public bool HasSpecial(string flag)
     {
@@ -150,6 +151,20 @@ public class ClippetLine
     public string text;
     public bool isEnd;
     public List<string> action = new List<string>();
+
+    public bool HasAction(string name)
+    {
+        if (action == null || string.IsNullOrEmpty(name))
+            return false;
+        for (int i = 0; i < action.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(action[i]))
+                continue;
+            if (action[i].Trim().Equals(name, System.StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
 }
 
 public class CSVLoader : Singleton<CSVLoader>
@@ -200,6 +215,13 @@ public class CSVLoader : Singleton<CSVLoader>
             var discord = new AppInfo { identifier = "discord", displayName = "Discord", width = 900, height = 520 };
             appList.Add(discord);
             appInfoMap[discord.identifier] = discord;
+        }
+
+        if (!appInfoMap.ContainsKey("unity"))
+        {
+            var unity = new AppInfo { identifier = "unity", displayName = "Unity", width = 400, height = 300 };
+            appList.Add(unity);
+            appInfoMap[unity.identifier] = unity;
         }
 
         webpageList = CsvUtil.LoadObjects<WebpageInfo>("webpage");
@@ -286,11 +308,29 @@ public class CSVLoader : Singleton<CSVLoader>
         url = url.Trim();
         if (webpageInfoMap.TryGetValue(url, out var info))
             return info;
+
+        string stripped = StripUrlProtocol(url).TrimEnd('/');
         foreach (var kv in webpageInfoMap)
         {
             if (string.Equals(kv.Key.TrimEnd('/'), url.TrimEnd('/'), System.StringComparison.OrdinalIgnoreCase))
                 return kv.Value;
+            if (string.Equals(StripUrlProtocol(kv.Key).TrimEnd('/'), stripped, System.StringComparison.OrdinalIgnoreCase))
+                return kv.Value;
         }
+
+        if (PaypalRequestPage.IsPaypalUrl(url))
+            return new WebpageInfo { url = url, title = "Paypal", prefab = "paypal" };
         return null;
+    }
+
+    static string StripUrlProtocol(string url)
+    {
+        if (string.IsNullOrEmpty(url))
+            return "";
+        if (url.StartsWith("https://", System.StringComparison.OrdinalIgnoreCase))
+            return url.Substring(8);
+        if (url.StartsWith("http://", System.StringComparison.OrdinalIgnoreCase))
+            return url.Substring(7);
+        return url;
     }
 }

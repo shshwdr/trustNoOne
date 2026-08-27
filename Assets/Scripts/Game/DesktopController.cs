@@ -271,6 +271,8 @@ public class DesktopController : Singleton<DesktopController>
         ShowIcon("todo");
         ShowIcon("web");
         ShowIcon("discord");
+        if (day >= 4)
+            ShowIcon("unity");
         ShowDayOverlay(day, cheat: true);
     }
 
@@ -326,8 +328,13 @@ public class DesktopController : Singleton<DesktopController>
         taskbar = null;
         TodoTracker.Instance.InitDay(GameState.Instance.currentDay);
         GameState.Instance.OnDayBegan();
+        GameState.Instance.ApplyDiscordSpecials(refreshUi: false);
         BuildDesktop();
         RefreshIcons();
+        if (GameState.Instance.currentDay <= 1)
+            ShowIcon("gmail");
+        if (GameState.Instance.currentDay >= 4)
+            ShowIcon("unity");
         if (GameState.Instance.clippetUnlocked)
         {
             string dialogue = GameState.Instance.currentDay <= 1 ? "start" : "day" + GameState.Instance.currentDay;
@@ -360,6 +367,7 @@ public class DesktopController : Singleton<DesktopController>
 
         HandleDayCheat();
         RefreshUnreadBadgesIfNeeded();
+        GameState.Instance.ApplyDiscordSpecials();
         UpdateInspectFlash();
         if (clippet != null)
             clippet.RefreshInspectVisual();
@@ -491,6 +499,37 @@ public class DesktopController : Singleton<DesktopController>
             UiBuilder.BindClick(btn, () => OpenApp(captured, resetToInitial: false));
             index++;
         }
+
+        if (GameState.hasInitialized() && GameState.Instance.WindowsSecurityOffVisible)
+            BuildWindowsSecurityTray();
+    }
+
+    void BuildWindowsSecurityTray()
+    {
+        var tray = UiBuilder.Panel(taskbar, "TraySecurity", new Color(0.08f, 0.09f, 0.12f, 0.95f));
+        var trayRt = tray.rectTransform;
+        trayRt.anchorMin = new Vector2(1f, 0.5f);
+        trayRt.anchorMax = new Vector2(1f, 0.5f);
+        trayRt.pivot = new Vector2(1f, 0.5f);
+        trayRt.sizeDelta = new Vector2(44f, 44f);
+        trayRt.anchoredPosition = new Vector2(-10f, 0f);
+
+        var icon = UiBuilder.Panel(tray.transform, "I", Color.white);
+        icon.sprite = AppIconUtil.WindowsSecurityOff();
+        icon.preserveAspect = true;
+        icon.raycastTarget = true;
+        UiBuilder.Stretch(icon.rectTransform);
+        icon.rectTransform.offsetMin = new Vector2(4f, 4f);
+        icon.rectTransform.offsetMax = new Vector2(-4f, -4f);
+
+        var inspect = tray.gameObject.AddComponent<DiscordInspectTarget>();
+        inspect.Bind("defendDisabled", "");
+    }
+
+    public void RefreshDesktopVisuals()
+    {
+        RefreshIcons();
+        RefreshTaskbar();
     }
 
     public void ShowIcon(string appId)
@@ -520,14 +559,17 @@ public class DesktopController : Singleton<DesktopController>
             CreateIcon(appId, shown);
             shown++;
         }
+
+        if (GameState.hasInitialized() && GameState.Instance.ExtraDesktopIconVisible)
+            CreateIcon("web", shown, invertHover: true, inspectType: "deskApp", nameSuffix: "_extra");
     }
 
-    void CreateIcon(string appId, int index)
+    void CreateIcon(string appId, int index, bool invertHover = false, string inspectType = null, string nameSuffix = null)
     {
         var info = CSVLoader.Instance.GetApp(appId);
         var label = info != null ? info.displayName : appId;
 
-        var btn = UiBuilder.Button(iconLayer, "Icon_" + appId, Color.clear);
+        var btn = UiBuilder.Button(iconLayer, "Icon_" + appId + (nameSuffix ?? ""), Color.clear);
         var rt = btn.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(0f, 1f);
         rt.anchorMax = new Vector2(0f, 1f);
@@ -547,10 +589,10 @@ public class DesktopController : Singleton<DesktopController>
         iconRt.pivot = new Vector2(0.5f, 1f);
         iconRt.sizeDelta = new Vector2(96f, 96f);
         iconRt.anchoredPosition = new Vector2(0f, -4f);
-        AppIconUtil.BindHover(icon, appId);
+        AppIconUtil.BindHover(icon, appId, invertHover);
         icon.preserveAspect = true;
         icon.color = Color.white;
-        if (AppHasUnread(appId))
+        if (!invertHover && AppHasUnread(appId))
             UiBuilder.UnreadDot(icon.transform, 36f, new Vector2(-6f, -6f), topRight: true);
 
         var text = UiBuilder.Label(btn.transform, "Label", label, 20, Color.white, TextAnchor.UpperCenter, true);
@@ -559,6 +601,12 @@ public class DesktopController : Singleton<DesktopController>
         text.rectTransform.pivot = new Vector2(0.5f, 0f);
         text.rectTransform.sizeDelta = new Vector2(0f, 48f);
         text.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+
+        if (!string.IsNullOrEmpty(inspectType))
+        {
+            var inspect = btn.gameObject.AddComponent<DiscordInspectTarget>();
+            inspect.Bind(inspectType, "");
+        }
 
         UiBuilder.BindClick(btn, () => OpenApp(appId, resetToInitial: true));
     }
@@ -647,15 +695,33 @@ public class DesktopController : Singleton<DesktopController>
                 clippet.Say(clippetLine);
         }
 
+        if (GameState.Instance.WindowsSecurityOffVisible)
+            RefreshTaskbar();
+
         FocusApp("todo");
         if (sessions.TryGetValue("todo", out var session) && session.todo != null)
             session.todo.FlashAbnormalTodo();
+    }
+
+    public void RestartGame()
+    {
+        GameState.Instance.ResetAll();
+        iconVisible.Clear();
+        iconOrder.Clear();
+        lastUnreadKey = null;
+        ReloadDesktop();
     }
 
     public void OpenApp(string appId, bool resetToInitial)
     {
         if (startMenu != null)
             startMenu.SetActive(false);
+
+        if (appId == "unity")
+        {
+            OpenUnityEnding();
+            return;
+        }
 
         if (windows.TryGetValue(appId, out var existing) && existing != null)
         {
@@ -683,6 +749,20 @@ public class DesktopController : Singleton<DesktopController>
     public void FocusApp(string appId)
     {
         OpenApp(appId, resetToInitial: false);
+    }
+
+    void OpenUnityEnding()
+    {
+        if (clippetLayer == null)
+            return;
+        if (clippet == null)
+            clippet = ClippetView.Create(clippetLayer);
+        if (clippet.IsPlaying("end"))
+        {
+            BringClippetToFront();
+            return;
+        }
+        clippet.Play("end");
     }
 
     public void OpenDiscord(string serverId, string channelId)

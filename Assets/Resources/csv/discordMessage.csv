@@ -4,8 +4,26 @@ P.S.: Im using Godot and obvs. im searching for teammates",,,,,,,,12:20,,,
 2,b_findTeam,Simor,"looking for experienced 2d artist, dm for more info",,,,,,,,12:36,,,
 3,b_findTeam,whatarara,"Hello, I'm a kinda beginner programmer using Godot. There's 2 person on my team, me (programmer) and a composer, I'm looking for a 2d artist to help make our game (have a rough idea, but not much concrete yet). If any 2d artist want to work together, please DM me",,,,,,,,12:01,,,
 4,b_findTeam,me,"Hi, I'm a Unity developer and I'm looking for artist and composer for my game. I havent decided what to make yet we can discuss. DM me if interested!","Hi, I'm a Unity developer and I'm looking for artist and composer",,,,,,,,,,
-,,,,,,,,,,,,,,
-,,,,,,,,,,,,,,
+5,announcements,Brackeys,"Hello everyone and welcome to the official Brackeys Discord server!
+
+We hope that you will have a good time here and that you get to discuss interesting subjects and make new friends! ",,,,,,,,,1,,
+5_,announcements,Brackeys,"Hey @everyone !
+The next Brackeys Game Jam is close! 
+Join now and vote on a theme!
+The jam starts on the 23rd of August and lasts for a week.
+In ?Channels & Roles you can claim the special @Game Jam 2026.2 role! In ?jam_2026_2 you can chat about the jam and you can find people to make a team with in ?jam_find_a_team.
+ This jam is sponsored by CrazyGames. 
+The art for this jam is based on an art submission by Lara
+Just a month to go, then it's jam time! 
+PS: we have a speical secret side jam come with this jam, keep an eye and more info will be disclosed!",,,,,,,,,,,
+6,announcements,Brackeys,"Hey @everyone!
+The 16th official Brackeys Game Jam begins now!
+You get 1 week to create a game starting NOW.
+The theme for this jam is ... 
+Trust no one
+The jam does NOT include a 1 hour grace period. Be sure to leave proper time to submit your game, even if it's not perfect. If you make a submission in due time you can still update the game files to fix game breaking bugs after the deadline.
+This jam is sponsored by CrazyGames. 
+Happy jamming!",,,,,,,,,1,,
 7,Fishfy,Fishfy,Hi do you want to make a 3d game together? I'm working in Godot,,,,,6,,,,2,,
 8,Fishfy,me,Sorry I'm only looking for artist and composer now.,,,,,7,,,,2,,
 9,CREATOR Nom,CREATOR Nom,Hi I'm a 2d artist if you want to check my art here are some,,,,CREATOR Nom,,,,,2,,
@@ -51,8 +69,8 @@ I mostly compose in the retro and orchestral style, but already experienced with
 disabled,f_general,me,"another idea of a logic game:
 you are a insurance in a Sword and Sorcery world. a adventure team die in the dungeon and you need to listen to what they say and find out who can get paid and who is lier. kind of like Demon Bluff or Mimic Logic
 concern: need to define the rule carefully ",another idea of a logic game,,,,xx,,,,3,,
-disabled,f_general,Rowan.A(ZxLi),"Hey, could “dont trust your AI friend” be a possible idea? 
-Since being fooled by AI-generated nonsense is a trendy meme and phenomenon these days, and we are indeed becoming increasingly reliant on AI, what if our story were set against a backdrop where “AI is used on a larger scale but isn't honest, so nothing can be trusted anymore”? But this is just a random thought—I don't have a particularly detailed plan yet.",,,,,39,,,,3,,
+disabled,f_general,Rowan.A(ZxLi),"Hey, could ï¿½dont trust your AI friendï¿½ be a possible idea? 
+Since being fooled by AI-generated nonsense is a trendy meme and phenomenon these days, and we are indeed becoming increasingly reliant on AI, what if our story were set against a backdrop where ï¿½AI is used on a larger scale but isn't honest, so nothing can be trusted anymoreï¿½? But this is just a random thoughtï¿½I don't have a particularly detailed plan yet.",,,,,39,,,,3,,
 disabled,f_general,me,sure. But since we don't have a writer I'd suggest not making a full narrative game,Sure but we dont have a writer,,,,40,,,,3,,
 disabled,f_general,me,"or dispatch game like This Is the Police or https://store.steampowered.com/app/3674060?snr=5000_5100__, but you are trying to dispatch people to deceive others",,,,,41,,,,3,,
 disabled,f_general,MatheusComposer,I like the This is the Police mechanics a lot. But it can become boring without a good narrative,,,,,42,,,,3,,
@@ -80,3 +98,20 @@ r7,jam,goll.,i am gonna need to figure out how to deal with sfx and music but th
 r8,jam,manchaVic,i will look for free shit,,,,preview1-large_8,,,,,1,,
 f1,b_findTeam,Dan0skal,Looking for a 2D artist to help us with the UI and art. (Non-Pixel),,,,,,,,,1,,
 f2,b_findTeam,Dan0skal,offer still open guys,,,,,,,,,2,,
+aa1,announcements,Brackeys,"Hey @everyone!
+The 16th official Brackeys Game Jam begins now!
+You get 1 week to create a game starting NOW.
+The theme for this jam is ... 
+Trust no one
+The jam does NOT include a 1 hour grace period. Be sure to leave proper time to submit your game, even if it's not perfect. If you make a submission in due time you can still update the game files to fix game breaking bugs after the deadline.
+This jam is sponsored by CrazyGames. 
+Happy jamming!",,,,,,,,,1,,
+aa2,announcements,Brackeys,Due to network issue the jam ends early! Less than 2 hours remain!!! Please upload your games and submit to the jam on time. I will give you a 24 hour grace period to fix bugs and update your game files. Click <a=paypal.com/requestPayment=20260820&receiver=brackeys@gmail.com&reason=grace_period>this link</a> for request for grace period ,,,,,,,,,3,,
+r9,jam,VeryGen,"I decided to just finish my original game idea after all. It's ok I guess, just not as interesting as I was hoping. I've got a full game loop sorted out, so I can at least spend the next couple days on some polish.",,,,,,,,,3,,
+r10,jam,Dan0skal,Same here,,,,,r9,,,,3,,
+r11,jam,Woooooosh,Here is the game image I'm having now,,,,Wrong File,r10,,,,3,,
+r12,jam,Here199,Looking sick!,,,,,r11,,,,3,,
+r13,jam,penelin,Any one has something shows up in your desktop,,,,,r12,,,,3,,addIcon
+r14,jam,Here199,No idea what are you talking about,,,,,r13,,,,3,,
+r15,jam,vsmanchen,how is the game jamming troops,,,,,r14,,,,3,,
+r16,jam,INM,"good, just got a lot to do",,,,preview1-large_7,r15,,,,3,,
