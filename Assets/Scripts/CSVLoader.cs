@@ -10,6 +10,7 @@ public class GmailInfo
     public string title;
     public string content;
     public string time;
+    public bool read;
 }
 
 public class TodoInfo
@@ -151,6 +152,7 @@ public class ClippetLine
     public string text;
     public bool isEnd;
     public List<string> action = new List<string>();
+    public string choice;
 
     public bool HasAction(string name)
     {
@@ -265,6 +267,13 @@ public class CSVLoader : Singleton<CSVLoader>
                 currentDialogue = line.identifier.Trim();
             else
                 line.identifier = currentDialogue;
+
+            if (line.identifier == "end"
+                && string.IsNullOrWhiteSpace(line.choice)
+                && (line.text ?? "").StartsWith("Why are you making a real game"))
+            {
+                line.choice = "because I'm working on the Brackeys Game Jam";
+            }
         }
 
         abnormalList = CsvUtil.LoadObjects<AbnormalInfo>("abnormal");

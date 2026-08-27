@@ -269,12 +269,98 @@ public static class AppIconUtil
 
     public static Sprite LoadDiscord(string key)
     {
+        string id = CanonicalDiscordKey(key);
+        if (IsBrackeys(id))
+        {
+            var photo = LoadSprite("discordIcon/brackeys") ?? LoadSprite("discordIcon/Brackeys");
+            if (photo != null)
+                return photo;
+        }
+        return MakeLetter(id, ColorFromName(id));
+    }
+
+    public static void BindDiscordIcon(Image image, string key)
+    {
+        if (image == null)
+            return;
+        string id = CanonicalDiscordKey(key);
+        if (IsBrackeys(id))
+        {
+            image.color = Color.white;
+            image.sprite = LoadDiscord(id);
+            image.preserveAspect = true;
+            SetDiscordLetters(image, null);
+            return;
+        }
+
+        image.sprite = Circle();
+        image.color = ColorFromName(id);
+        image.preserveAspect = true;
+        SetDiscordLetters(image, DiscordLetters(id));
+    }
+
+    static string CanonicalDiscordKey(string key)
+    {
         if (string.IsNullOrEmpty(key) || key == "me")
-            key = "Flavedo";
-        var sprite = LoadSprite("discordIcon/" + key);
-        if (sprite != null)
-            return sprite;
-        return MakeLetter(key, ColorFromName(key));
+            return "Flavedo";
+        return key;
+    }
+
+    static bool IsBrackeys(string id)
+    {
+        return !string.IsNullOrEmpty(id) && id.Equals("brackeys", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    static string DiscordLetters(string id)
+    {
+        if (id.Equals("dm", System.StringComparison.OrdinalIgnoreCase))
+            return "DM";
+        if (id.Equals("brackeys2026", System.StringComparison.OrdinalIgnoreCase)
+            || id.Equals("trustNoOne", System.StringComparison.OrdinalIgnoreCase))
+            return "TNO";
+        string display = DisplayName(id);
+        if (string.IsNullOrEmpty(display))
+            return "?";
+        return char.ToUpperInvariant(display[0]).ToString();
+    }
+
+    static void SetDiscordLetters(Image image, string letters)
+    {
+        var existing = image.transform.Find("Letter");
+        if (string.IsNullOrEmpty(letters))
+        {
+            if (existing != null)
+                existing.gameObject.SetActive(false);
+            return;
+        }
+
+        Text text;
+        if (existing == null)
+        {
+            text = UiBuilder.Label(image.transform, "Letter", letters, 14, Color.white, TextAnchor.MiddleCenter);
+            text.raycastTarget = false;
+            text.supportRichText = false;
+            var rt = text.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+        else
+        {
+            existing.gameObject.SetActive(true);
+            text = existing.GetComponent<Text>();
+            text.text = letters;
+        }
+
+        text.fontStyle = FontStyle.Bold;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.resizeTextForBestFit = true;
+        text.resizeTextMinSize = 5;
+        text.resizeTextMaxSize = 18;
+        text.transform.SetAsFirstSibling();
     }
 
     public static Sprite LoadDiscordImage(string key)

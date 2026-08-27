@@ -1,10 +1,10 @@
 type,identifier,clippet,day,hint
-discordImage,horror,Oh a horror image for a cute game? Interesting.,2,Check images from pixixt
-discordMessage,14,"They seems want to get your bank account, dangerous.",2,Check audio from breq_uhh
-discordAudio,scream,"a peaceful scream, I see. ",2,Check message from Tess
-defendDisabled,,"I thought you'd see this coming.Don't worry, I'll take care what Window Security is doing :P",2,Check the task bar
-paperPleaseBuy,,This buy button is definitely not correct,3,Check Paper please steam page
-notHumanReview,,This review looks suspicious,3,Check No Im Not a Human steam page
-discordMessage,36,I'm in your discord? Does not look right.,3,"Check messages in trustNoOne server, someone should not be there"
-web,paypal.com/requestPayment=20260820&receiver=brackeys@gmail.com&reason=grace_period,I hope you havent send your money out.,3,Check messages in Brackeys announcement
-deskApp,,Always a good idea to keep your desktop clean,3,Is your desktop clean?
+discordImage,horror,Cute game. Horror asset. I'll keep this.,2,Check images from pixixt
+discordMessage,14,They want your bank. Don't send it. I'll take it from here.,2,Check audio from breq_uhh
+discordAudio,scream,A peaceful scream. Sure.,2,Check message from Tess
+defendDisabled,,I thought you'd see this coming. Don't worry. I'll be Windows Security :P,2,Check the task bar
+paperPleaseBuy,,That button doesn't belong here. I'll take it.,3,Check Paper please steam page
+notHumanReview,,This review wants something. I'll take it from here.,3,Check No Im Not a Human steam page
+discordMessage,36,Oh. That's me. I invited myself.,3,"Check messages in trustNoOne server, someone should not be there"
+web,paypal.com/requestPayment=20260820&receiver=brackeys@gmail.com&reason=grace_period,Tell me you didn't pay.,3,Check messages in Brackeys announcement
+deskApp,,I like a clean desktop. Good.,3,Is your desktop clean?

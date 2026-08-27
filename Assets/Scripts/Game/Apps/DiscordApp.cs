@@ -141,8 +141,7 @@ public class DiscordApp : MonoBehaviour
         rt.anchoredPosition = Vector2.zero;
 
         var avatar = UiBuilder.Panel(bar.transform, "Avatar", Color.white);
-        avatar.sprite = AppIconUtil.LoadDiscord("Flavedo");
-        avatar.preserveAspect = true;
+        AppIconUtil.BindDiscordIcon(avatar, "Flavedo");
         var art = avatar.rectTransform;
         art.anchorMin = new Vector2(0f, 0.5f);
         art.anchorMax = new Vector2(0f, 0.5f);
@@ -238,8 +237,7 @@ public class DiscordApp : MonoBehaviour
             rt.sizeDelta = new Vector2(40f, 40f);
             rt.anchoredPosition = new Vector2(0f, y);
             var icon = UiBuilder.Panel(btn.transform, "Icon", Color.white);
-            icon.sprite = AppIconUtil.LoadDiscord(server.identifier);
-            icon.preserveAspect = true;
+            AppIconUtil.BindDiscordIcon(icon, server.identifier);
             UiBuilder.Stretch(icon.rectTransform);
             if (GameState.Instance.ServerHasUnread(server.identifier))
                 UiBuilder.UnreadDot(btn.transform, 22f, new Vector2(-1f, 1f));
@@ -426,8 +424,7 @@ public class DiscordApp : MonoBehaviour
         UiBuilder.Layout(row, h, h);
 
         var avatar = UiBuilder.Panel(row.transform, "A", Color.white);
-        avatar.sprite = AppIconUtil.LoadDiscord(msg.sender);
-        avatar.preserveAspect = true;
+        AppIconUtil.BindDiscordIcon(avatar, msg.sender);
         var art = avatar.rectTransform;
         art.anchorMin = new Vector2(0f, 1f);
         art.anchorMax = new Vector2(0f, 1f);
@@ -532,8 +529,7 @@ public class DiscordApp : MonoBehaviour
         {
             contentLeft = 46f;
             var avatar = UiBuilder.Panel(row.transform, "A", Color.white);
-            avatar.sprite = AppIconUtil.LoadDiscord(msg.sender);
-            avatar.preserveAspect = true;
+            AppIconUtil.BindDiscordIcon(avatar, msg.sender);
             var art = avatar.rectTransform;
             art.anchorMin = new Vector2(0f, 1f);
             art.anchorMax = new Vector2(0f, 1f);
@@ -561,11 +557,7 @@ public class DiscordApp : MonoBehaviour
         crt.anchoredPosition = new Vector2(contentLeft, -top);
 
         var icon = UiBuilder.Panel(card.transform, "Icon", Color.white);
-        string iconKey = serverId;
-        if (serverId == "brackeys2026")
-            iconKey = "brackeys";
-        icon.sprite = AppIconUtil.LoadDiscord(iconKey);
-        icon.preserveAspect = true;
+        AppIconUtil.BindDiscordIcon(icon, serverId);
         var irt = icon.rectTransform;
         irt.anchorMin = new Vector2(0f, 1f);
         irt.anchorMax = new Vector2(0f, 1f);
@@ -663,6 +655,8 @@ public class DiscordApp : MonoBehaviour
     void RefreshMembers()
     {
         ClearKids(memberList);
+        if (currentServer == "dm")
+            return;
 
         var channelIds = new HashSet<string>();
         foreach (var channel in CSVLoader.Instance.discordChannels)
@@ -717,8 +711,7 @@ public class DiscordApp : MonoBehaviour
 
             var avatar = UiBuilder.Panel(row.transform, "A", Color.white);
             avatar.raycastTarget = false;
-            avatar.sprite = AppIconUtil.LoadDiscord(person);
-            avatar.preserveAspect = true;
+            AppIconUtil.BindDiscordIcon(avatar, person);
             var art = avatar.rectTransform;
             art.anchorMin = new Vector2(0f, 0.5f);
             art.anchorMax = new Vector2(0f, 0.5f);

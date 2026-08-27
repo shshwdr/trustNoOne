@@ -26,12 +26,15 @@ public class ClippetView : MonoBehaviour
     Button bubbleButton;
     GameObject choiceRow;
     GameObject restartRow;
+    GameObject replyRow;
+    Text replyLabel;
     string dialogueId;
     List<ClippetLine> lines = new List<ClippetLine>();
     int index;
     bool choicesActive;
     bool waitingForLink;
     bool waitingForRestart;
+    bool waitingForReply;
 
     public static ClippetView Create(Transform parent)
     {
@@ -64,6 +67,7 @@ public class ClippetView : MonoBehaviour
         colors.normalColor = Color.white;
         colors.highlightedColor = new Color(1f, 1f, 0.94f);
         colors.pressedColor = new Color(0.95f, 0.93f, 0.8f);
+        colors.disabledColor = Color.white;
         bubbleImg.colors = colors;
         view.bubbleButton = bubbleImg;
         view.bubble = bubbleImg.GetComponent<RectTransform>();
@@ -117,6 +121,7 @@ public class ClippetView : MonoBehaviour
 
         view.BuildChoices();
         view.BuildRestart();
+        view.BuildReply();
         view.HideBubble();
         return view;
     }
@@ -181,6 +186,29 @@ public class ClippetView : MonoBehaviour
         restartRow.SetActive(false);
     }
 
+    void BuildReply()
+    {
+        var row = UiBuilder.Panel(bubble, "Reply", Color.clear);
+        row.raycastTarget = false;
+        replyRow = row.gameObject;
+        var rt = row.rectTransform;
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(0f, 52f);
+        rt.anchoredPosition = new Vector2(0f, 6f);
+
+        var btn = UiBuilder.Button(row.transform, "ReplyBtn", new Color(0.72f, 0.88f, 0.62f));
+        UiBuilder.Stretch(btn.GetComponent<RectTransform>());
+        btn.GetComponent<RectTransform>().offsetMin = new Vector2(12f, 0f);
+        btn.GetComponent<RectTransform>().offsetMax = new Vector2(-12f, 0f);
+        replyLabel = UiBuilder.Label(btn.transform, "L", "", 13, UiBuilder.TextDark, TextAnchor.MiddleCenter, true);
+        replyLabel.fontStyle = FontStyle.Bold;
+        Fill(replyLabel.rectTransform);
+        UiBuilder.BindClick(btn, OnChooseReply);
+        replyRow.SetActive(false);
+    }
+
     public void Play(string id)
     {
         dialogueId = id;
@@ -189,6 +217,7 @@ public class ClippetView : MonoBehaviour
         choicesActive = false;
         waitingForLink = false;
         waitingForRestart = false;
+        waitingForReply = false;
         if (lines.Count == 0)
         {
             HideBubble();
@@ -203,7 +232,7 @@ public class ClippetView : MonoBehaviour
     void Advance()
     {
         GameState.Instance.InspectClickHandled = true;
-        if (choicesActive || waitingForLink || waitingForRestart)
+        if (choicesActive || waitingForLink || waitingForRestart || waitingForReply)
             return;
         if (lines == null || lines.Count == 0 || !bubble.gameObject.activeSelf)
             return;
@@ -226,7 +255,9 @@ public class ClippetView : MonoBehaviour
         var line = lines[index];
         waitingForLink = false;
         waitingForRestart = RequiresRestart(line);
-        bool showChoices = dialogueId == "click" && line.isEnd && !waitingForRestart;
+        string replyText = (line.choice ?? "").Trim();
+        waitingForReply = !waitingForRestart && replyText.Length > 0;
+        bool showChoices = dialogueId == "click" && line.isEnd && !waitingForRestart && !waitingForReply;
 
         ClearSpeechFlow();
         if (TryParseLink(line.text, out var prefix, out var url, out var label, out var suffix))
@@ -243,12 +274,13 @@ public class ClippetView : MonoBehaviour
             speech.text = line.text;
             if (speechFlow != null)
                 speechFlow.gameObject.SetActive(false);
-            if (!showChoices && !waitingForRestart)
+            if (!showChoices && !waitingForRestart && !waitingForReply)
                 hint.text = line.isEnd ? "Click to close" : "Click to continue";
         }
 
         SetChoicesVisible(showChoices);
         SetRestartVisible(waitingForRestart);
+        SetReplyVisible(waitingForReply, waitingForReply ? replyText : null);
         ApplyBubbleChrome();
     }
 
@@ -277,15 +309,27 @@ public class ClippetView : MonoBehaviour
         ApplyBubbleChrome();
     }
 
+    void SetReplyVisible(bool on, string label = null)
+    {
+        waitingForReply = on;
+        if (replyLabel != null && !string.IsNullOrEmpty(label))
+            replyLabel.text = label;
+        if (replyRow != null)
+            replyRow.SetActive(on);
+        ApplyBubbleChrome();
+    }
+
     void ApplyBubbleChrome()
     {
-        bool blockAdvance = choicesActive || waitingForLink || waitingForRestart;
+        bool blockAdvance = choicesActive || waitingForLink || waitingForRestart || waitingForReply;
         if (bubbleButton != null)
             bubbleButton.interactable = !blockAdvance;
         if (hint != null)
-            hint.gameObject.SetActive(!choicesActive && !waitingForRestart);
-        float bottom = (choicesActive || waitingForRestart) ? 44f : 22f;
+            hint.gameObject.SetActive(!choicesActive && !waitingForRestart && !waitingForReply);
+        float bottom = waitingForReply ? 62f : ((choicesActive || waitingForRestart) ? 44f : 22f);
         StretchSpeech(bottom);
+        if (bubble != null)
+            bubble.sizeDelta = new Vector2(BubbleW, waitingForReply ? 176f : BubbleH);
     }
 
     void StretchSpeech(float bottom)
@@ -325,6 +369,24 @@ public class ClippetView : MonoBehaviour
         Finish();
     }
 
+    void OnChooseReply()
+    {
+        GameState.Instance.InspectClickHandled = true;
+        SetReplyVisible(false);
+        if (lines == null || lines.Count == 0)
+        {
+            Finish();
+            return;
+        }
+        if (index >= lines.Count - 1 || lines[index].isEnd)
+        {
+            Finish();
+            return;
+        }
+        index++;
+        ShowCurrent();
+    }
+
     void OnRestartGame()
     {
         GameState.Instance.InspectClickHandled = true;
@@ -336,6 +398,7 @@ public class ClippetView : MonoBehaviour
     {
         SetChoicesVisible(false);
         SetRestartVisible(false);
+        SetReplyVisible(false);
         waitingForLink = false;
         HideBubble();
         if (!string.IsNullOrEmpty(dialogueId))
@@ -350,6 +413,7 @@ public class ClippetView : MonoBehaviour
         index = 0;
         waitingForLink = false;
         waitingForRestart = false;
+        waitingForReply = false;
         bubble.gameObject.SetActive(true);
         ShowCurrent();
         DesktopController.Instance.BringClippetToFront();
@@ -406,6 +470,7 @@ public class ClippetView : MonoBehaviour
     {
         SetChoicesVisible(false);
         SetRestartVisible(false);
+        SetReplyVisible(false);
         waitingForLink = false;
         ClearSpeechFlow();
         if (bubble != null)

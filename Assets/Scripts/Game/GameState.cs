@@ -325,11 +325,18 @@ public class GameState : Singleton<GameState>
         return null;
     }
 
+    public bool IsGmailUnread(GmailInfo mail)
+    {
+        if (mail == null || mail.read)
+            return false;
+        return !HasFlag("openGmailContent_" + mail.identifier);
+    }
+
     public bool HasGmailUnread()
     {
         foreach (var mail in CSVLoader.Instance.gmailList)
         {
-            if (!HasFlag("openGmailContent_" + mail.identifier))
+            if (IsGmailUnread(mail))
                 return true;
         }
         return false;

@@ -35,16 +35,16 @@ public class GmailApp : MonoBehaviour
         UiBuilder.AnchorFillBelow(scroll.GetComponent<RectTransform>(), 44f);
 
         var mails = CSVLoader.Instance.gmailList;
-        for (int i = 0; i < mails.Count; i++)
+        for (int n = 0; n < mails.Count; n++)
         {
-            var mail = mails[i];
-            var bg = i % 2 == 0 ? UiBuilder.RowBg : UiBuilder.RowAlt;
+            var mail = mails[mails.Count - 1 - n];
+            var bg = n % 2 == 0 ? UiBuilder.RowBg : UiBuilder.RowAlt;
             var row = UiBuilder.Button(content, "Mail_" + mail.identifier, bg);
             UiBuilder.Layout(row, 64f, 64f);
             var rowRt = row.GetComponent<RectTransform>();
             rowRt.sizeDelta = new Vector2(0f, 64f);
 
-            bool unread = !GameState.Instance.HasFlag("openGmailContent_" + mail.identifier);
+            bool unread = GameState.Instance.IsGmailUnread(mail);
 
             var sender = UiBuilder.Label(row.transform, "Sender", mail.sender, 18, UiBuilder.TextDark, TextAnchor.UpperLeft);
             sender.fontStyle = FontStyle.Bold;
