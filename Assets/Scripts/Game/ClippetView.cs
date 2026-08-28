@@ -9,8 +9,14 @@ public class ClippetView : MonoBehaviour
 {
     const float CharacterW = 150f;
     const float CharacterH = 170f;
-    const float BubbleW = 280f;
-    const float BubbleH = 150f;
+    const float BubbleArtW = 432f;
+    const float BubbleArtH = 244f;
+    const float BubbleW = 304f;
+    const float BubbleH = BubbleW * BubbleArtH / BubbleArtW;
+    const float BubblePadL = BubbleW * 28f / BubbleArtW;
+    const float BubblePadT = BubbleH * 26f / BubbleArtH;
+    const float BubblePadB = BubbleH * 30f / BubbleArtH;
+    static float BubblePadR => GameConfig.Instance.clippetBubblePadRight;
     const string AnimFolder = "Clipper";
     const string PrefixGreet = "Cli_Greet";
     const string PrefixHappy = "Cli_Happy";
@@ -61,7 +67,7 @@ public class ClippetView : MonoBehaviour
         rt.anchorMin = new Vector2(1f, 0f);
         rt.anchorMax = new Vector2(1f, 0f);
         rt.pivot = new Vector2(1f, 0f);
-        rt.sizeDelta = new Vector2(CharacterW + BubbleW + 16f, CharacterH + 8f);
+        rt.sizeDelta = new Vector2(CharacterW + BubbleW + 16f, Mathf.Max(CharacterH, BubbleH + 28f) + 8f);
         rt.anchoredPosition = new Vector2(-12f, 8f);
 
         var portrait = UiBuilder.Panel(root.transform, "Portrait", Color.white);
@@ -77,11 +83,14 @@ public class ClippetView : MonoBehaviour
         prt.sizeDelta = new Vector2(CharacterW, CharacterH);
         prt.anchoredPosition = Vector2.zero;
 
-        var bubbleImg = UiBuilder.Button(root.transform, "Bubble", new Color(1f, 0.98f, 0.86f));
+        var bubbleImg = UiBuilder.Button(root.transform, "Bubble", Color.white);
+        var bubbleSprite = UiBuilder.LoadUi("Page_Clip_Bubble");
+        if (bubbleSprite != null)
+            UiBuilder.ApplySprite(bubbleImg.image, bubbleSprite);
         var colors = bubbleImg.colors;
         colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1f, 1f, 0.94f);
-        colors.pressedColor = new Color(0.95f, 0.93f, 0.8f);
+        colors.highlightedColor = new Color(1f, 1f, 0.96f);
+        colors.pressedColor = new Color(0.96f, 0.94f, 0.88f);
         colors.disabledColor = Color.white;
         bubbleImg.colors = colors;
         view.bubbleButton = bubbleImg;
@@ -90,33 +99,23 @@ public class ClippetView : MonoBehaviour
         view.bubble.anchorMax = new Vector2(1f, 0f);
         view.bubble.pivot = new Vector2(1f, 0f);
         view.bubble.sizeDelta = new Vector2(BubbleW, BubbleH);
-        view.bubble.anchoredPosition = new Vector2(-CharacterW - 8f, 36f);
+        view.bubble.anchoredPosition = new Vector2(-CharacterW - 4f, 28f);
         UiBuilder.BindClick(bubbleImg, view.Advance);
-
-        var tail = UiBuilder.Panel(view.bubble, "Tail", new Color(1f, 0.98f, 0.86f));
-        tail.raycastTarget = false;
-        var trt = tail.rectTransform;
-        trt.anchorMin = new Vector2(1f, 0f);
-        trt.anchorMax = new Vector2(1f, 0f);
-        trt.pivot = new Vector2(0f, 0.5f);
-        trt.sizeDelta = new Vector2(18f, 16f);
-        trt.anchoredPosition = new Vector2(-4f, 28f);
-        trt.localRotation = Quaternion.Euler(0f, 0f, -28f);
 
         view.speech = UiBuilder.Label(view.bubble, "Speech", "", 16, UiBuilder.TextDark, TextAnchor.UpperLeft, true);
         var srt = view.speech.rectTransform;
         srt.anchorMin = Vector2.zero;
         srt.anchorMax = Vector2.one;
-        srt.offsetMin = new Vector2(14f, 36f);
-        srt.offsetMax = new Vector2(-12f, -12f);
+        srt.offsetMin = new Vector2(BubblePadL, BubblePadB + 18f);
+        srt.offsetMax = new Vector2(-BubblePadR, -BubblePadT);
 
         var flow = UiBuilder.Panel(view.bubble, "SpeechFlow", Color.clear);
         flow.raycastTarget = false;
         view.speechFlow = flow.rectTransform;
         view.speechFlow.anchorMin = Vector2.zero;
         view.speechFlow.anchorMax = Vector2.one;
-        view.speechFlow.offsetMin = new Vector2(14f, 36f);
-        view.speechFlow.offsetMax = new Vector2(-12f, -12f);
+        view.speechFlow.offsetMin = new Vector2(BubblePadL, BubblePadB + 18f);
+        view.speechFlow.offsetMax = new Vector2(-BubblePadR, -BubblePadT);
         var vlg = flow.gameObject.AddComponent<VerticalLayoutGroup>();
         vlg.childAlignment = TextAnchor.UpperLeft;
         vlg.childControlWidth = true;
@@ -131,8 +130,8 @@ public class ClippetView : MonoBehaviour
         var hrt = view.hint.rectTransform;
         hrt.anchorMin = Vector2.zero;
         hrt.anchorMax = Vector2.one;
-        hrt.offsetMin = new Vector2(12f, 6f);
-        hrt.offsetMax = new Vector2(-12f, 0f);
+        hrt.offsetMin = new Vector2(BubblePadL, BubblePadB);
+        hrt.offsetMax = new Vector2(-BubblePadR, -BubblePadT);
 
         view.BuildChoices();
         view.BuildRestart();
@@ -151,8 +150,8 @@ public class ClippetView : MonoBehaviour
         rt.anchorMin = new Vector2(0f, 0f);
         rt.anchorMax = new Vector2(1f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.sizeDelta = new Vector2(0f, 34f);
-        rt.anchoredPosition = new Vector2(0f, 6f);
+        rt.sizeDelta = new Vector2(-(BubblePadL + BubblePadR), 34f);
+        rt.anchoredPosition = new Vector2((BubblePadL - BubblePadR) * 0.5f, BubblePadB);
 
         var yes = UiBuilder.Button(row.transform, "Yes", new Color(0.72f, 0.88f, 0.62f));
         var yrt = yes.GetComponent<RectTransform>();
@@ -188,8 +187,8 @@ public class ClippetView : MonoBehaviour
         rt.anchorMin = new Vector2(0f, 0f);
         rt.anchorMax = new Vector2(1f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.sizeDelta = new Vector2(0f, 34f);
-        rt.anchoredPosition = new Vector2(0f, 6f);
+        rt.sizeDelta = new Vector2(-(BubblePadL + BubblePadR), 34f);
+        rt.anchoredPosition = new Vector2((BubblePadL - BubblePadR) * 0.5f, BubblePadB);
 
         var btn = UiBuilder.Button(row.transform, "RestartBtn", new Color(0.72f, 0.88f, 0.62f));
         UiBuilder.Stretch(btn.GetComponent<RectTransform>());
@@ -211,8 +210,8 @@ public class ClippetView : MonoBehaviour
         rt.anchorMin = new Vector2(0f, 0f);
         rt.anchorMax = new Vector2(1f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.sizeDelta = new Vector2(0f, 52f);
-        rt.anchoredPosition = new Vector2(0f, 6f);
+        rt.sizeDelta = new Vector2(-(BubblePadL + BubblePadR), 52f);
+        rt.anchoredPosition = new Vector2((BubblePadL - BubblePadR) * 0.5f, BubblePadB);
 
         var btn = UiBuilder.Button(row.transform, "ReplyBtn", new Color(0.72f, 0.88f, 0.62f));
         UiBuilder.Stretch(btn.GetComponent<RectTransform>());
@@ -353,10 +352,10 @@ public class ClippetView : MonoBehaviour
             bubbleButton.interactable = !blockAdvance;
         if (hint != null)
             hint.gameObject.SetActive(!choicesActive && !waitingForRestart && !waitingForReply);
-        float bottom = waitingForReply ? 62f : ((choicesActive || waitingForRestart) ? 44f : 22f);
-        StretchSpeech(bottom);
+        float chrome = waitingForReply ? 56f : ((choicesActive || waitingForRestart) ? 38f : 18f);
+        StretchSpeech(BubblePadB + chrome);
         if (bubble != null)
-            bubble.sizeDelta = new Vector2(BubbleW, waitingForReply ? 176f : BubbleH);
+            bubble.sizeDelta = new Vector2(BubbleW, BubbleH);
     }
 
     void StretchSpeech(float bottom)
@@ -364,13 +363,13 @@ public class ClippetView : MonoBehaviour
         if (speech != null)
         {
             var srt = speech.rectTransform;
-            srt.offsetMin = new Vector2(14f, bottom);
-            srt.offsetMax = new Vector2(-12f, -12f);
+            srt.offsetMin = new Vector2(BubblePadL, bottom);
+            srt.offsetMax = new Vector2(-BubblePadR, -BubblePadT);
         }
         if (speechFlow != null)
         {
-            speechFlow.offsetMin = new Vector2(14f, bottom);
-            speechFlow.offsetMax = new Vector2(-12f, -12f);
+            speechFlow.offsetMin = new Vector2(BubblePadL, bottom);
+            speechFlow.offsetMax = new Vector2(-BubblePadR, -BubblePadT);
         }
     }
 
@@ -542,7 +541,7 @@ public class ClippetView : MonoBehaviour
 
         float maxW = speechFlow.rect.width;
         if (maxW < 8f)
-            maxW = BubbleW - 26f;
+            maxW = BubbleW - BubblePadL - BubblePadR;
 
         var pieces = new List<SpeechPiece>();
         AddTextChunks(pieces, prefix);

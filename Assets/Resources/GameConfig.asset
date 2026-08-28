@@ -16,3 +16,5 @@ MonoBehaviour:
   clippetFrameDuration: 0.5
   clippetGreetLoopCount: 3
   clippetSleepDelay: 10
+  clippetBubblePadRight: 35
+  todoItemSpacing: 4

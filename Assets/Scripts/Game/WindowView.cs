@@ -53,6 +53,68 @@ public class WindowView : MonoBehaviour
         return view;
     }
 
+    public void ApplyTodoClipboard(Sprite sprite)
+    {
+        if (sprite == null)
+            return;
+
+        const float ArtW = 473f;
+        const float ArtH = 679f;
+        const float DisplayW = 280f;
+        float displayH = DisplayW * sprite.rect.height / Mathf.Max(1f, sprite.rect.width);
+
+        var root = GetComponent<Image>();
+        UiBuilder.ApplySprite(root, sprite);
+        var rt = (RectTransform)transform;
+        rt.sizeDelta = new Vector2(DisplayW, displayH);
+
+        var title = transform.Find("TitleBar")?.GetComponent<Image>();
+        if (title != null)
+        {
+            title.color = Color.clear;
+            float dragH = displayH * 120f / ArtH;
+            UiBuilder.AnchorFillWidth(title.rectTransform, 0f, dragH);
+        }
+
+        var titleText = transform.Find("TitleBar/Title");
+        if (titleText != null)
+            titleText.gameObject.SetActive(false);
+
+        var close = transform.Find("TitleBar/Close")?.GetComponent<Button>();
+        if (close != null)
+        {
+            close.transition = Selectable.Transition.None;
+            var closeImg = close.GetComponent<Image>();
+            if (closeImg != null)
+                closeImg.color = Color.clear;
+            var closeLabel = close.transform.Find("X");
+            if (closeLabel != null)
+                closeLabel.gameObject.SetActive(false);
+            var closeRt = close.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(1f, 1f);
+            closeRt.anchorMax = new Vector2(1f, 1f);
+            closeRt.pivot = new Vector2(1f, 1f);
+            float sx = DisplayW / ArtW;
+            float sy = displayH / ArtH;
+            closeRt.sizeDelta = new Vector2(28f, 28f);
+            closeRt.anchoredPosition = new Vector2(-2f, -displayH * 50f / ArtH);
+        }
+
+        if (Content != null)
+        {
+            UiBuilder.AnchorFillBelow(Content, 0f);
+            var contentImg = Content.GetComponent<Image>();
+            if (contentImg != null)
+            {
+                contentImg.color = Color.clear;
+                contentImg.raycastTarget = false;
+            }
+        }
+
+        if (title != null)
+            title.transform.SetAsLastSibling();
+    }
+
     public void SetTitle(string title)
     {
         var text = transform.Find("TitleBar/Title")?.GetComponent<Text>();

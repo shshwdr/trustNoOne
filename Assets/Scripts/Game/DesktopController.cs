@@ -777,7 +777,7 @@ public class DesktopController : Singleton<DesktopController>
     static float WindowWidth(AppInfo info)
     {
         if (info.identifier == "todo")
-            return Mathf.Max(info.width, 300f);
+            return 280f;
         if (info.identifier == "discord")
             return Mathf.Max(info.width, 860f);
         return Mathf.Max(info.width, 560f);
@@ -786,7 +786,7 @@ public class DesktopController : Singleton<DesktopController>
     static float WindowHeight(AppInfo info)
     {
         if (info.identifier == "todo")
-            return Mathf.Max(info.height, 220f);
+            return 280f * 679f / 473f;
         if (info.identifier == "discord")
             return Mathf.Max(info.height, 500f);
         return Mathf.Max(info.height, 420f);
@@ -810,12 +810,6 @@ public class DesktopController : Singleton<DesktopController>
         sessions[appId] = session;
         if (appId == "todo")
         {
-            var image = window.Content.GetComponent<Image>();
-            if (image != null)
-                image.color = UiBuilder.TodoYellow;
-            var title = window.transform.Find("TitleBar")?.GetComponent<Image>();
-            if (title != null)
-                title.color = new Color(0.82f, 0.68f, 0.12f);
             session.todo = window.Content.gameObject.AddComponent<TodoApp>();
             session.todo.Build(window.Content);
         }

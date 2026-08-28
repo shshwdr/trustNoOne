@@ -19,20 +19,45 @@ public class TodoApp : MonoBehaviour
 
     public void Build(RectTransform content)
     {
+        var window = content.GetComponentInParent<WindowView>();
+        var clipboard = UiBuilder.LoadUi("Page_ToDoList");
+        if (window != null && clipboard != null)
+            window.ApplyTodoClipboard(clipboard);
+
         var bg = content.GetComponent<Image>();
         if (bg != null)
         {
-            bg.color = UiBuilder.TodoYellow;
-            bg.raycastTarget = true;
+            bg.color = Color.clear;
+            bg.raycastTarget = false;
         }
 
         var scroll = UiBuilder.Scroll(content, "Todos", out listContent);
-        UiBuilder.Stretch(scroll.GetComponent<RectTransform>());
+        var scrollRt = scroll.GetComponent<RectTransform>();
+        PadToClipboardPaper(scrollRt, window != null ? (RectTransform)window.transform : content);
         scroll.GetComponent<Image>().color = Color.clear;
+        var layout = listContent.GetComponent<VerticalLayoutGroup>();
+        if (layout != null)
+        {
+            layout.padding = new RectOffset(8, 8, 4, 8);
+            layout.spacing = GameConfig.Instance.todoItemSpacing;
+        }
 
         TodoTracker.Instance.Changed += Sync;
         TodoTracker.Instance.TodoAdded += OnTodoAdded;
         Sync();
+    }
+
+    static void PadToClipboardPaper(RectTransform scroll, RectTransform window)
+    {
+        const float ArtW = 473f;
+        const float ArtH = 679f;
+        float w = window != null ? window.sizeDelta.x : 280f;
+        float h = window != null ? window.sizeDelta.y : 400f;
+        scroll.anchorMin = Vector2.zero;
+        scroll.anchorMax = Vector2.one;
+        scroll.pivot = new Vector2(0.5f, 0.5f);
+        scroll.offsetMin = new Vector2(w * 68f / ArtW, h * 58f / ArtH);
+        scroll.offsetMax = new Vector2(-w * 66f / ArtW, -h * 142f / ArtH);
     }
 
     void OnDestroy()

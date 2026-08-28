@@ -31,6 +31,12 @@ public class GameConfig : ScriptableObject
     public int clippetGreetLoopCount = 3;
     [Tooltip("After dialogue ends, keep the last animation this many seconds before Cli_Sleep.")]
     public float clippetSleepDelay = 10f;
+    [Tooltip("Empty space on the right of Clippet bubble text (avoids the tail).")]
+    public float clippetBubblePadRight = 60f;
+
+    [Header("Todo")]
+    [Tooltip("Vertical space between ToDo rows.")]
+    public float todoItemSpacing = 2f;
 
     void ApplyDefaults()
     {
@@ -38,6 +44,8 @@ public class GameConfig : ScriptableObject
         clippetFrameDuration = 0.3f;
         clippetGreetLoopCount = 3;
         clippetSleepDelay = 10f;
+        clippetBubblePadRight = 60f;
+        todoItemSpacing = 2f;
     }
 
     void OnEnable()
@@ -50,5 +58,9 @@ public class GameConfig : ScriptableObject
             clippetGreetLoopCount = 3;
         if (clippetSleepDelay <= 0f)
             clippetSleepDelay = 10f;
+        if (clippetBubblePadRight <= 0f)
+            clippetBubblePadRight = 60f;
+        if (todoItemSpacing < 0f)
+            todoItemSpacing = 2f;
     }
 }

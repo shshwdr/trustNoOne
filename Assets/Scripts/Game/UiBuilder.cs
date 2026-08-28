@@ -70,6 +70,29 @@ public static class UiBuilder
         return image;
     }
 
+    public static Sprite LoadUi(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+            return null;
+        var sprite = Resources.Load<Sprite>("UI/" + fileName);
+        if (sprite != null)
+            return sprite;
+        var tex = Resources.Load<Texture2D>("UI/" + fileName);
+        if (tex != null)
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        return null;
+    }
+
+    public static void ApplySprite(Image image, Sprite sprite, bool preserveAspect = true)
+    {
+        if (image == null || sprite == null)
+            return;
+        image.sprite = sprite;
+        image.color = Color.white;
+        image.type = Image.Type.Simple;
+        image.preserveAspect = preserveAspect;
+    }
+
     public static Text Label(Transform parent, string name, string content, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft, bool wrap = false)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
