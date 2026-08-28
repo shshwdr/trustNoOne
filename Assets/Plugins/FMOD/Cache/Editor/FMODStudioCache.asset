@@ -1,5 +1,131 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8255972362632740348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_activate_clipplet
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_activate_clipplet
+  Guid:
+    Data1: -2045870939
+    Data2: 1175844801
+    Data3: 179453620
+    Data4: 1217368017
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2117
+--- !u!114 &-7315656304686982428
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Music/mus_gameplay_loop
+  m_EditorClassIdentifier: 
+  Path: event:/Music/mus_gameplay_loop
+  Guid:
+    Data1: -1615364341
+    Data2: 1106607366
+    Data3: -253298516
+    Data4: -1069431262
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 63000
+--- !u!114 &-6900594784854976486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/Master.bank
+  m_EditorClassIdentifier: 
+  Path: Assets/FMOD/Desktop/Master.bank
+  Name: Master
+  StudioPath: bank:/Master
+  lastModified: 639235336642354340
+  FileSizes: []
+  Exists: 1
+--- !u!114 &-3458540182424713671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_gmail_notification
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_gmail_notification
+  Guid:
+    Data1: 228486190
+    Data2: 1161893670
+    Data3: -691905138
+    Data4: 1657065175
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 705
+--- !u!114 &-2683933704642361244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_mouse_click
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_mouse_click
+  Guid:
+    Data1: -1711631536
+    Data2: 1195166544
+    Data3: -1338302535
+    Data4: -271982061
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 250
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12,10 +138,167 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d32cf7c32a3ed8347bac48ef5ed56d82, type: 3}
   m_Name: FMODStudioCache
   m_EditorClassIdentifier: 
-  EditorBanks: []
-  EditorEvents: []
+  EditorBanks:
+  - {fileID: 7175408441969839410}
+  - {fileID: -6900594784854976486}
+  EditorEvents:
+  - {fileID: 4595009244806181210}
+  - {fileID: -7315656304686982428}
+  - {fileID: 9082963174428909963}
+  - {fileID: -3458540182424713671}
+  - {fileID: -2683933704642361244}
+  - {fileID: 3738378396219293521}
+  - {fileID: -8255972362632740348}
+  - {fileID: 2554812772226012244}
   EditorParameters: []
-  MasterBanks: []
-  StringsBanks: []
-  cacheTime: 0
-  cacheVersion: 131637
+  MasterBanks:
+  - {fileID: -6900594784854976486}
+  StringsBanks:
+  - {fileID: 7175408441969839410}
+  cacheVersion: 131860
+  cacheTime: 639235336642384654
+  SerializableEventsDict:
+  - key: event:/SX/sx_true_anomaly
+    index: 0
+  - key: event:/Music/mus_gameplay_loop
+    index: 1
+  - key: event:/SX/sx_false_anomaly
+    index: 2
+  - key: event:/SX/sx_gmail_notification
+    index: 3
+  - key: event:/SX/sx_mouse_click
+    index: 4
+  - key: event:/SX/sx_keyboard_typing
+    index: 5
+  - key: event:/SX/sx_activate_clipplet
+    index: 6
+  - key: event:/SX/sx_discord_notification
+    index: 7
+--- !u!114 &2554812772226012244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_discord_notification
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_discord_notification
+  Guid:
+    Data1: 393901236
+    Data2: 1191655231
+    Data3: 537761666
+    Data4: 1439873143
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 705
+--- !u!114 &3738378396219293521
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_keyboard_typing
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_keyboard_typing
+  Guid:
+    Data1: -2026995588
+    Data2: 1239504887
+    Data3: 484324282
+    Data4: 1745896123
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 0
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 6604
+--- !u!114 &4595009244806181210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_true_anomaly
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_true_anomaly
+  Guid:
+    Data1: 256790539
+    Data2: 1128768725
+    Data3: -708115268
+    Data4: -1390633729
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1411
+--- !u!114 &7175408441969839410
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/Master.strings.bank
+  m_EditorClassIdentifier: 
+  Path: Assets/FMOD/Desktop/Master.strings.bank
+  Name: Master.strings
+  StudioPath: bank:/Master.strings
+  lastModified: 639235336642384654
+  FileSizes:
+  - Name: 
+    Value: 1138
+  Exists: 1
+--- !u!114 &9082963174428909963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_false_anomaly
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_false_anomaly
+  Guid:
+    Data1: 1672666153
+    Data2: 1135359628
+    Data3: -969050450
+    Data4: 502115508
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1411
