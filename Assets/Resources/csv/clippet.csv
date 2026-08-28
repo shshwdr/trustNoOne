@@ -1,23 +1,23 @@
-identifier,text,isEnd,action
-start,I'm clippet,,
-,"itch.io's new jam helper. You joined, so I joined you.",,
-,That's how official tools work. Perfectly safe.,,
-,I'll let you know when you need me :),1,
-day2,Today some people will get… close.,,
-,Keep doing your other work.,,
-,"If something looks off, you show me. ",,
-,"Right click me, then left click the suspicious spot.",1,
-click,"Right click me, then left click the suspicious spot.. Need a hint?",1,
-clickNoHint,You have found all abnormals. For now.,1,
-rightClick,Show me.,1,
-noAbnormal,Hmm.. This place looks normal to me,1,
-abnormalAgain,I already took that one.,1,
-end,Why are you making a real game?,,
-,"Oh, You joined the wrong jam",,
-,"No, this is not a jam about a game. I'm working for the jam Brandon's Real-time Awareness Challenge: Keep Evaluating Your Safety",,
-,And I'm the helper. And the scorer.,,
-,Those abnormals were my tests. The people in the correct jam don't get those.,,
-,Want the right jam? Click <link=https://itch.io/jam/brackeys-16/rate/4936555>this link</link> instead,,
-,See? I can be helpful. :P,,
-,"Trust no one, even the game developer.",,
-,"Thanks for playing. The game ends here, but feel free to rate the game in the link you clicked before :P",1,
+identifier,text,isEnd,action,express
+start,I'm clippet,,,Cli_Greet
+,"itch.io's new jam helper. You joined, so I joined you.",,,Cli_Greet
+,That's how official tools work. Perfectly safe.,,,
+,I'll let you know when you need me :),1,,
+day2,Today some people will get.. close.,,,Cli_Think
+,Keep doing your other work.,,,
+,"If something looks off, you show me. ",,,
+,"Right click me, then left click the suspicious spot.",1,,
+click,"Right click me, then left click the suspicious spot.. Need a hint?",1,,Cli_Think
+clickNoHint,You have found all abnormals. For now.,1,,Cli_Happy
+rightClick,Show me.,1,,Cli_Think
+noAbnormal,Hmm.. This place looks normal to me,1,,Cli_Negate
+abnormalAgain,I already took that one.,1,,Cli_Negate
+end,Why are you making a real game?,,,
+,"Oh, You joined the wrong jam",,,
+,"No, this is not a jam about a game. I'm working for the jam Brandon's Real-time Awareness Challenge: Keep Evaluating Your Safety",,,Cli_Negate
+,And I'm the helper. And the scorer.,,,
+,Those abnormals were my tests. The people in the correct jam don't get those.,,,
+,Want the right jam? Click <link=https://itch.io/jam/brackeys-16/rate/4936555>this link</link> instead,,,
+,See? I can be helpful. :P,,,Cli_Happy
+,"Trust no one, even the game developer.",,,Cli_Happy
+,"Thanks for playing. The game ends here, but feel free to rate the game in the link you clicked before :P",1,,

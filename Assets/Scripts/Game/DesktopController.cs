@@ -172,6 +172,7 @@ public class DesktopController : Singleton<DesktopController>
             return;
         if (clippet == null)
             clippet = ClippetView.Create(clippetLayer);
+        clippet.PlayDayGreeting();
         if (!GameState.Instance.HasFlag("finishClippetDialogue_" + dialogueId))
             clippet.Play(dialogueId);
         else
@@ -692,7 +693,7 @@ public class DesktopController : Singleton<DesktopController>
         {
             clippet.RefreshInspectVisual();
             if (!string.IsNullOrWhiteSpace(clippetLine))
-                clippet.Say(clippetLine);
+                clippet.Say(clippetLine, foundAbnormal: true);
         }
 
         if (GameState.Instance.WindowsSecurityOffVisible)

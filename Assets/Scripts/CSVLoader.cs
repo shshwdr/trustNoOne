@@ -153,6 +153,7 @@ public class ClippetLine
     public bool isEnd;
     public List<string> action = new List<string>();
     public string choice;
+    public string express;
 
     public bool HasAction(string name)
     {

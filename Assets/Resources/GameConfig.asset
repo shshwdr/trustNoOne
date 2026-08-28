@@ -13,3 +13,6 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: 
   defaultDiscordFollowUpDelay: 5
+  clippetFrameDuration: 0.5
+  clippetGreetLoopCount: 3
+  clippetSleepDelay: 10

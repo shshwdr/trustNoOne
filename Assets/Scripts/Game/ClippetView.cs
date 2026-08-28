@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -10,6 +11,11 @@ public class ClippetView : MonoBehaviour
     const float CharacterH = 170f;
     const float BubbleW = 280f;
     const float BubbleH = 150f;
+    const string AnimFolder = "Clipper";
+    const string PrefixGreet = "Cli_Greet";
+    const string PrefixHappy = "Cli_Happy";
+    const string PrefixSpeak = "Cli_Speak";
+    const string PrefixSleep = "Cli_Sleep";
 
     static readonly Regex LinkTag = new Regex(
         @"<link=([^>]+)>(.*?)</link>",
@@ -35,6 +41,16 @@ public class ClippetView : MonoBehaviour
     bool waitingForLink;
     bool waitingForRestart;
     bool waitingForReply;
+    bool talkSession;
+    bool happyAnim;
+    bool greetIntroActive;
+    string currentAnimPrefix;
+    int animFrame;
+    float animElapsed;
+    int animLoopsLeft;
+    float sleepAt = -1f;
+    static Sprite[] allClipperSprites;
+    static readonly Dictionary<string, Sprite[]> clipperAnims = new Dictionary<string, Sprite[]>(StringComparer.OrdinalIgnoreCase);
 
     public static ClippetView Create(Transform parent)
     {
@@ -51,7 +67,6 @@ public class ClippetView : MonoBehaviour
         var portrait = UiBuilder.Panel(root.transform, "Portrait", Color.white);
         portrait.raycastTarget = true;
         portrait.preserveAspect = true;
-        portrait.sprite = LoadClippy();
         view.portrait = portrait;
         var hotspot = portrait.gameObject.AddComponent<ClippetHotspot>();
         hotspot.view = view;
@@ -123,6 +138,7 @@ public class ClippetView : MonoBehaviour
         view.BuildRestart();
         view.BuildReply();
         view.HideBubble();
+        view.PlayAnim(PrefixSleep);
         return view;
     }
 
@@ -209,6 +225,13 @@ public class ClippetView : MonoBehaviour
         replyRow.SetActive(false);
     }
 
+    public void PlayDayGreeting()
+    {
+        CancelSleepCountdown();
+        greetIntroActive = true;
+        PlayAnim(PrefixGreet, GameConfig.Instance.clippetGreetLoopCount);
+    }
+
     public void Play(string id)
     {
         dialogueId = id;
@@ -218,12 +241,15 @@ public class ClippetView : MonoBehaviour
         waitingForLink = false;
         waitingForRestart = false;
         waitingForReply = false;
+        happyAnim = false;
+        CancelSleepCountdown();
         if (lines.Count == 0)
         {
             HideBubble();
             return;
         }
 
+        talkSession = true;
         bubble.gameObject.SetActive(true);
         ShowCurrent();
         DesktopController.Instance.BringClippetToFront();
@@ -282,6 +308,7 @@ public class ClippetView : MonoBehaviour
         SetRestartVisible(waitingForRestart);
         SetReplyVisible(waitingForReply, waitingForReply ? replyText : null);
         ApplyBubbleChrome();
+        RefreshTalkAnim();
     }
 
     bool RequiresRestart(ClippetLine line)
@@ -406,7 +433,7 @@ public class ClippetView : MonoBehaviour
         RefreshInspectVisual();
     }
 
-    public void Say(string text)
+    public void Say(string text, bool foundAbnormal = false)
     {
         dialogueId = "";
         lines = new List<ClippetLine> { new ClippetLine { text = text ?? "", isEnd = true } };
@@ -414,6 +441,11 @@ public class ClippetView : MonoBehaviour
         waitingForLink = false;
         waitingForRestart = false;
         waitingForReply = false;
+        happyAnim = foundAbnormal;
+        if (foundAbnormal)
+            greetIntroActive = false;
+        CancelSleepCountdown();
+        talkSession = true;
         bubble.gameObject.SetActive(true);
         ShowCurrent();
         DesktopController.Instance.BringClippetToFront();
@@ -468,6 +500,8 @@ public class ClippetView : MonoBehaviour
 
     void HideBubble()
     {
+        bool endedTalk = talkSession;
+        talkSession = false;
         SetChoicesVisible(false);
         SetRestartVisible(false);
         SetReplyVisible(false);
@@ -477,6 +511,8 @@ public class ClippetView : MonoBehaviour
             bubble.gameObject.SetActive(false);
         if (DesktopController.hasInitialized() && !GameState.Instance.AbnormalInspectArmed)
             DesktopController.Instance.ReleaseClippetLayer();
+        if (endedTalk)
+            BeginSleepCountdown();
     }
 
     static bool TryParseLink(string raw, out string prefix, out string url, out string label, out string suffix)
@@ -651,15 +687,175 @@ public class ClippetView : MonoBehaviour
         rt.offsetMax = Vector2.zero;
     }
 
-    static Sprite LoadClippy()
+    void Update()
     {
-        var sprite = Resources.Load<Sprite>("clippet/clippy");
-        if (sprite != null)
-            return sprite;
-        var tex = Resources.Load<Texture2D>("clippet/clippy");
-        if (tex != null)
-            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
-        return AppIconUtil.Load("todo");
+        AdvanceAnim();
+        if (sleepAt >= 0f && Time.unscaledTime >= sleepAt)
+        {
+            sleepAt = -1f;
+            PlayAnim(PrefixSleep);
+        }
+    }
+
+    void RefreshTalkAnim()
+    {
+        if (happyAnim)
+        {
+            greetIntroActive = false;
+            PlayAnim(PrefixHappy);
+            return;
+        }
+
+        if (greetIntroActive)
+            return;
+        PlayAnim(CurrentExpressPrefix());
+    }
+
+    string CurrentExpressPrefix()
+    {
+        if (lines != null && index >= 0 && index < lines.Count)
+        {
+            string express = (lines[index].express ?? "").Trim();
+            if (express.Length > 0)
+                return express;
+        }
+        return PrefixSpeak;
+    }
+
+    void BeginSleepCountdown()
+    {
+        greetIntroActive = false;
+        if (animLoopsLeft > 0)
+            animLoopsLeft = -1;
+        sleepAt = Time.unscaledTime + GameConfig.Instance.clippetSleepDelay;
+    }
+
+    void CancelSleepCountdown()
+    {
+        sleepAt = -1f;
+    }
+
+    void PlayAnim(string prefix, int loops = -1)
+    {
+        prefix = ResolveAnimPrefix(prefix);
+        if (string.Equals(currentAnimPrefix, prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            if (loops < 0)
+                animLoopsLeft = -1;
+            return;
+        }
+
+        currentAnimPrefix = prefix;
+        animFrame = 0;
+        animElapsed = 0f;
+        animLoopsLeft = loops;
+        ApplyAnimFrame();
+    }
+
+    static string ResolveAnimPrefix(string prefix)
+    {
+        if (string.IsNullOrWhiteSpace(prefix))
+            prefix = PrefixSpeak;
+        else
+            prefix = prefix.Trim();
+        var frames = GetAnimFrames(prefix);
+        if (frames.Length == 0 && !string.Equals(prefix, PrefixSpeak, StringComparison.OrdinalIgnoreCase))
+            prefix = PrefixSpeak;
+        return prefix;
+    }
+
+    void AdvanceAnim()
+    {
+        var frames = GetAnimFrames(currentAnimPrefix);
+        if (frames.Length == 0)
+            return;
+
+        float duration = GameConfig.Instance.clippetFrameDuration;
+        if (duration <= 0f)
+            duration = 0.3f;
+        animElapsed += Time.unscaledDeltaTime;
+        while (animElapsed >= duration)
+        {
+            animElapsed -= duration;
+            int next = animFrame + 1;
+            if (next >= frames.Length)
+            {
+                bool finishedFinite = false;
+                if (animLoopsLeft > 0)
+                {
+                    animLoopsLeft--;
+                    finishedFinite = animLoopsLeft == 0;
+                }
+                next = 0;
+                animFrame = next;
+                ApplyAnimFrame();
+                if (finishedFinite)
+                {
+                    OnAnimLoopsFinished();
+                    return;
+                }
+                frames = GetAnimFrames(currentAnimPrefix);
+                if (frames.Length == 0)
+                    return;
+                continue;
+            }
+            animFrame = next;
+            ApplyAnimFrame();
+        }
+    }
+
+    void OnAnimLoopsFinished()
+    {
+        greetIntroActive = false;
+        if (IsTalking)
+            PlayAnim(happyAnim ? PrefixHappy : CurrentExpressPrefix());
+        else
+            BeginSleepCountdown();
+    }
+
+    void ApplyAnimFrame()
+    {
+        if (portrait == null)
+            return;
+        var frames = GetAnimFrames(currentAnimPrefix);
+        if (frames.Length == 0)
+            return;
+        if (animFrame < 0 || animFrame >= frames.Length)
+            animFrame = 0;
+        portrait.sprite = frames[animFrame];
+    }
+
+    static Sprite[] GetAnimFrames(string prefix)
+    {
+        EnsureClipperSprites();
+        if (string.IsNullOrEmpty(prefix))
+            prefix = PrefixSpeak;
+        if (clipperAnims.TryGetValue(prefix, out var cached))
+            return cached;
+
+        var matches = new List<Sprite>();
+        if (allClipperSprites != null)
+        {
+            for (int i = 0; i < allClipperSprites.Length; i++)
+            {
+                var sprite = allClipperSprites[i];
+                if (sprite != null && sprite.name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    matches.Add(sprite);
+            }
+        }
+        matches.Sort((a, b) => string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase));
+        var frames = matches.ToArray();
+        clipperAnims[prefix] = frames;
+        return frames;
+    }
+
+    static void EnsureClipperSprites()
+    {
+        if (allClipperSprites != null)
+            return;
+        allClipperSprites = Resources.LoadAll<Sprite>(AnimFolder);
+        if (allClipperSprites == null)
+            allClipperSprites = new Sprite[0];
     }
 }
 

@@ -100,6 +100,7 @@ public class DiscordApp : MonoBehaviour
             SelectServer(first.identifier, null);
         else
         {
+            StopAudio();
             currentServer = null;
             currentChannel = null;
             RefreshMessages();
@@ -256,6 +257,7 @@ public class DiscordApp : MonoBehaviour
             SelectChannel(pick.channelIdentifier);
         else
         {
+            StopAudio();
             currentChannel = null;
             RefreshMessages();
             RefreshChannels();
@@ -313,6 +315,8 @@ public class DiscordApp : MonoBehaviour
 
     void SelectChannel(string channelId)
     {
+        if (currentChannel != channelId)
+            StopAudio();
         currentChannel = channelId;
         var ch = CSVLoader.Instance.discordChannels.FirstOrDefault(c => c.channelIdentifier == channelId);
         if (chatTitle != null)
@@ -638,18 +642,21 @@ public class DiscordApp : MonoBehaviour
         hit.Bind("discordAudio", audioName);
     }
 
-    AudioSource audioSource;
-
     void PlayAudio(string audioName)
     {
         if (string.IsNullOrWhiteSpace(audioName))
             return;
-        var clip = Resources.Load<AudioClip>("discordAudio/" + audioName.Trim());
-        if (clip == null)
-            return;
-        if (audioSource == null)
-            audioSource = gameObject.AddComponent<AudioSource>();
-        audioSource.PlayOneShot(clip);
+        FmodAudio.PlayExclusive("discordAudio/" + audioName.Trim() + ".mp3");
+    }
+
+    void StopAudio()
+    {
+        FmodAudio.StopExclusive();
+    }
+
+    void OnDisable()
+    {
+        StopAudio();
     }
 
     void RefreshMembers()
