@@ -696,6 +696,7 @@ public class DesktopController : Singleton<DesktopController>
             if (clippet == null && clippetLayer != null)
                 clippet = ClippetView.Create(clippetLayer);
             clippet?.Play("noAbnormal");
+            FmodAudio.PlaySfx(FmodAudio.SfxFalseAnomaly);
             return;
         }
 
@@ -710,6 +711,7 @@ public class DesktopController : Singleton<DesktopController>
 
     public void OnAbnormalFound(string clippetLine)
     {
+        FmodAudio.PlaySfx(FmodAudio.SfxTrueAnomaly);
         SetAbnormalInspectMode(false);
         TodoTracker.Instance.Evaluate();
         TodoTracker.Instance.ForceRefresh();
@@ -737,6 +739,7 @@ public class DesktopController : Singleton<DesktopController>
         iconVisible.Clear();
         iconOrder.Clear();
         lastUnreadKey = null;
+        FmodAudio.ResetSession();
         ReloadDesktop();
     }
 

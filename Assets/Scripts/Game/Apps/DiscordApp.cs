@@ -829,6 +829,7 @@ public class DiscordApp : MonoBehaviour
         if (!IsWindowFront())
         {
             composerFocused = false;
+            FmodAudio.StopTyping();
             if (caret != null)
                 caret.gameObject.SetActive(false);
             return;
@@ -879,6 +880,7 @@ public class DiscordApp : MonoBehaviour
             else if (!char.IsControl(c) && filledWords < draftWords.Length)
             {
                 filledWords++;
+                FmodAudio.NotifyTyping();
                 RefreshComposer();
                 caretBlink = 0f;
                 PlaceCaret();
@@ -890,6 +892,7 @@ public class DiscordApp : MonoBehaviour
     {
         if (draft == null || filledWords < draftWords.Length)
             return;
+        FmodAudio.StopTyping();
         GameState.Instance.MarkDiscordSent(draft.identifier);
         RefreshMessages();
         PrepareDraft();

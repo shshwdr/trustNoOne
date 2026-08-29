@@ -69,7 +69,7 @@ MonoBehaviour:
   Path: Assets/FMOD/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639235336642354340
+  lastModified: 639235942103325963
   FileSizes: []
   Exists: 1
 --- !u!114 &-3458540182424713671
@@ -156,7 +156,7 @@ MonoBehaviour:
   StringsBanks:
   - {fileID: 7175408441969839410}
   cacheVersion: 131860
-  cacheTime: 639235336642384654
+  cacheTime: 639235942103335983
   SerializableEventsDict:
   - key: event:/SX/sx_true_anomaly
     index: 0
@@ -270,7 +270,7 @@ MonoBehaviour:
   Path: Assets/FMOD/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639235336642384654
+  lastModified: 639235942103335983
   FileSizes:
   - Name: 
     Value: 1138

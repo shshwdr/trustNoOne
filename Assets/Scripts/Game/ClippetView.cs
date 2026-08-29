@@ -469,6 +469,7 @@ public class ClippetView : MonoBehaviour
                 return;
 
             bool arm = !GameState.Instance.AbnormalInspectArmed;
+            FmodAudio.PlaySfx(FmodAudio.SfxActivateClipplet);
             GameState.Instance.AbnormalInspectArmed = arm;
             RefreshInspectVisual();
             DesktopController.Instance.SetAbnormalInspectMode(arm);

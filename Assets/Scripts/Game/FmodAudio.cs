@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -7,11 +8,28 @@ using FMODUnity;
 
 public class FmodAudio : Singleton<FmodAudio>
 {
+    public const string MusicGameplay = "event:/Music/mus_gameplay_loop";
+    public const string SfxActivateClipplet = "event:/SX/sx_activate_clipplet";
+    public const string SfxFalseAnomaly = "event:/SX/sx_false_anomaly";
+    public const string SfxTrueAnomaly = "event:/SX/sx_true_anomaly";
+    public const string SfxKeyboardTyping = "event:/SX/sx_keyboard_typing";
+    public const string SfxGmailNotification = "event:/SX/sx_gmail_notification";
+    public const string SfxMouseClick = "event:/SX/sx_mouse_click";
+    public const string SfxDiscordNotification = "event:/SX/sx_discord_notification";
+
+    const float TypingIdle = 0.3f;
+
     FMOD.Sound exclusiveSound;
     FMOD.Channel exclusiveChannel;
     FMOD.Studio.EventInstance musicInstance;
+    FMOD.Studio.EventInstance typingInstance;
     Coroutine exclusiveLoad;
     Coroutine musicLoad;
+    Coroutine typingLoad;
+    float lastTypingAt = -999f;
+    bool notificationsSeeded;
+    readonly HashSet<string> notifiedGmail = new HashSet<string>();
+    readonly HashSet<string> notifiedDiscord = new HashSet<string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -21,6 +39,7 @@ public class FmodAudio : Singleton<FmodAudio>
         {
             var __ = RuntimeManager.StudioSystem;
         }
+        PlayMusic(MusicGameplay);
     }
 
     protected override void Awake()
@@ -44,7 +63,17 @@ public class FmodAudio : Singleton<FmodAudio>
 
     public static void PlaySfx(string eventPath)
     {
-        Instance.StartCoroutine(Instance.PlaySfxWhenReady(eventPath));
+        Instance.PlaySfxNowOrWhenReady(eventPath);
+    }
+
+    void PlaySfxNowOrWhenReady(string eventPath)
+    {
+        if (RuntimeManager.IsInitialized && RuntimeManager.HaveAllBanksLoaded)
+        {
+            RuntimeManager.PlayOneShot(eventPath);
+            return;
+        }
+        StartCoroutine(PlaySfxWhenReady(eventPath));
     }
 
     public static void PlayMusic(string eventPath)
@@ -57,6 +86,39 @@ public class FmodAudio : Singleton<FmodAudio>
         if (!hasInitialized())
             return;
         Instance.StopMusicInternal();
+    }
+
+    public static void NotifyTyping()
+    {
+        Instance.NotifyTypingInternal();
+    }
+
+    public static void StopTyping()
+    {
+        if (!hasInitialized())
+            return;
+        Instance.StopTypingInternal();
+    }
+
+    public static void ResetSession()
+    {
+        if (!hasInitialized())
+            return;
+        Instance.StopTypingInternal();
+        Instance.notifiedGmail.Clear();
+        Instance.notifiedDiscord.Clear();
+        Instance.notificationsSeeded = false;
+    }
+
+    void Update()
+    {
+        if (typingInstance.isValid() && Time.unscaledTime - lastTypingAt > TypingIdle)
+            StopTypingInternal();
+
+        if (Input.GetMouseButtonDown(0))
+            PlaySfx(SfxMouseClick);
+
+        PollNotifications();
     }
 
     void PlayExclusiveInternal(string relativePath)
@@ -294,6 +356,106 @@ public class FmodAudio : Singleton<FmodAudio>
         musicLoad = null;
     }
 
+    void NotifyTypingInternal()
+    {
+        lastTypingAt = Time.unscaledTime;
+        if (IsTypingPlaying())
+            return;
+        if (typingLoad == null)
+            typingLoad = StartCoroutine(StartTypingWhenReady());
+    }
+
+    bool IsTypingPlaying()
+    {
+        if (!typingInstance.isValid())
+            return false;
+        typingInstance.getPlaybackState(out var state);
+        return state != FMOD.Studio.PLAYBACK_STATE.STOPPED
+            && state != FMOD.Studio.PLAYBACK_STATE.STOPPING;
+    }
+
+    IEnumerator StartTypingWhenReady()
+    {
+        yield return WaitUntilReady(needBanks: true);
+        if (Time.unscaledTime - lastTypingAt > TypingIdle)
+        {
+            typingLoad = null;
+            yield break;
+        }
+        if (!IsTypingPlaying())
+        {
+            if (typingInstance.isValid())
+            {
+                typingInstance.release();
+                typingInstance.clearHandle();
+            }
+            typingInstance = RuntimeManager.CreateInstance(SfxKeyboardTyping);
+            typingInstance.start();
+        }
+        typingLoad = null;
+    }
+
+    void StopTypingInternal()
+    {
+        if (typingLoad != null)
+        {
+            StopCoroutine(typingLoad);
+            typingLoad = null;
+        }
+        if (typingInstance.isValid())
+        {
+            typingInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+            typingInstance.release();
+            typingInstance.clearHandle();
+        }
+    }
+
+    void PollNotifications()
+    {
+        if (!CSVLoader.hasInitialized() || !GameState.hasInitialized())
+            return;
+
+        if (!notificationsSeeded)
+        {
+            foreach (var mail in CSVLoader.Instance.gmailList)
+            {
+                if (mail != null && !string.IsNullOrEmpty(mail.identifier))
+                    notifiedGmail.Add(mail.identifier);
+            }
+            foreach (var msg in CSVLoader.Instance.discordMessages)
+            {
+                if (msg != null && !string.IsNullOrEmpty(msg.identifier) && GameState.Instance.IsDiscordRevealed(msg))
+                    notifiedDiscord.Add(msg.identifier);
+            }
+            notificationsSeeded = true;
+            if (GameState.Instance.HasGmailUnread())
+                PlaySfx(SfxGmailNotification);
+            return;
+        }
+
+        foreach (var mail in CSVLoader.Instance.gmailList)
+        {
+            if (mail == null || string.IsNullOrEmpty(mail.identifier))
+                continue;
+            if (!GameState.Instance.IsGmailUnread(mail))
+                continue;
+            if (!notifiedGmail.Add(mail.identifier))
+                continue;
+            PlaySfx(SfxGmailNotification);
+        }
+
+        foreach (var msg in CSVLoader.Instance.discordMessages)
+        {
+            if (msg == null || string.IsNullOrEmpty(msg.identifier) || msg.sender == "me")
+                continue;
+            if (!GameState.Instance.IsDiscordRevealed(msg) || !GameState.Instance.HasDiscordContent(msg))
+                continue;
+            if (!notifiedDiscord.Add(msg.identifier))
+                continue;
+            PlaySfx(SfxDiscordNotification);
+        }
+    }
+
     static IEnumerator WaitUntilReady(bool needBanks)
     {
         if (!RuntimeManager.IsInitialized)
@@ -333,5 +495,6 @@ public class FmodAudio : Singleton<FmodAudio>
     {
         StopExclusiveInternal();
         StopMusicInternal();
+        StopTypingInternal();
     }
 }
