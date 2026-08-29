@@ -16,6 +16,7 @@ public class ClippetView : MonoBehaviour
     const float BubblePadL = BubbleW * 28f / BubbleArtW;
     const float BubblePadT = BubbleH * 26f / BubbleArtH;
     const float BubblePadB = BubbleH * 30f / BubbleArtH;
+    const int SpeechFontSize = 20;
     static float BubblePadR => GameConfig.Instance.clippetBubblePadRight;
     const string AnimFolder = "Clipper";
     const string PrefixGreet = "Cli_Greet";
@@ -102,7 +103,11 @@ public class ClippetView : MonoBehaviour
         view.bubble.anchoredPosition = new Vector2(-CharacterW - 4f, 28f);
         UiBuilder.BindClick(bubbleImg, view.Advance);
 
-        view.speech = UiBuilder.Label(view.bubble, "Speech", "", 16, UiBuilder.TextDark, TextAnchor.UpperLeft, true);
+        view.speech = UiBuilder.Label(view.bubble, "Speech", "", SpeechFontSize, UiBuilder.TextDark, TextAnchor.UpperLeft, true);
+        view.speech.resizeTextForBestFit = true;
+        view.speech.resizeTextMinSize = 12;
+        view.speech.resizeTextMaxSize = SpeechFontSize;
+        view.speech.verticalOverflow = VerticalWrapMode.Truncate;
         var srt = view.speech.rectTransform;
         srt.anchorMin = Vector2.zero;
         srt.anchorMax = Vector2.one;
@@ -590,8 +595,8 @@ public class ClippetView : MonoBehaviour
         var img = UiBuilder.Panel(speechFlow, "Line", Color.clear);
         img.raycastTarget = false;
         var le = img.gameObject.AddComponent<LayoutElement>();
-        le.minHeight = 20f;
-        le.preferredHeight = 20f;
+        le.minHeight = 24f;
+        le.preferredHeight = 24f;
         le.flexibleWidth = 1f;
         var h = img.gameObject.AddComponent<HorizontalLayoutGroup>();
         h.childAlignment = TextAnchor.MiddleLeft;
@@ -606,7 +611,7 @@ public class ClippetView : MonoBehaviour
 
     void AddPlainWord(Transform line, string word)
     {
-        var label = UiBuilder.Label(line, "W", word, 16, UiBuilder.TextDark, TextAnchor.MiddleLeft, false);
+        var label = UiBuilder.Label(line, "W", word, SpeechFontSize, UiBuilder.TextDark, TextAnchor.MiddleLeft, false);
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         float w = Mathf.Max(1f, label.preferredWidth);
         var le = label.gameObject.AddComponent<LayoutElement>();
@@ -623,15 +628,15 @@ public class ClippetView : MonoBehaviour
         colors.highlightedColor = new Color(1f, 1f, 1f, 0.12f);
         colors.pressedColor = new Color(1f, 1f, 1f, 0.2f);
         btn.colors = colors;
-        var text = UiBuilder.Label(btn.transform, "T", word, 16, UiBuilder.LinkBlue, TextAnchor.MiddleLeft, false);
+        var text = UiBuilder.Label(btn.transform, "T", word, SpeechFontSize, UiBuilder.LinkBlue, TextAnchor.MiddleLeft, false);
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.fontStyle = FontStyle.Bold;
         float w = Mathf.Max(12f, text.preferredWidth);
         var le = btn.gameObject.AddComponent<LayoutElement>();
         le.minWidth = w;
         le.preferredWidth = w;
-        le.minHeight = 20f;
-        le.preferredHeight = 20f;
+        le.minHeight = 24f;
+        le.preferredHeight = 24f;
         le.flexibleWidth = 0f;
         Fill(text.rectTransform);
 

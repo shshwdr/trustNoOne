@@ -14,7 +14,8 @@ noAbnormal,Hmm.. This place looks normal to me,1,,Cli_Negate
 abnormalAgain,I already took that one.,1,,Cli_Negate
 end,Why are you making a real game?,,,
 ,"Oh, You joined the wrong jam",,,
-,"No, this is not a jam about a game. I'm working for the jam Brandon's Real-time Awareness Challenge: Keep Evaluating Your Safety",,,Cli_Negate
+,"No, this is not a jam about a game.",,,Cli_Negate
+,I'm working for the jam Brandon's Real-time Awareness Challenge: Keep Evaluating Your Safety,,,
 ,And I'm the helper. And the scorer.,,,
 ,Those abnormals were my tests. The people in the correct jam don't get those.,,,
 ,Want the right jam? Click <link=https://itch.io/jam/brackeys-16/rate/4936555>this link</link> instead,,,

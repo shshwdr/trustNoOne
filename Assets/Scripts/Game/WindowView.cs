@@ -35,6 +35,24 @@ public class WindowView : MonoBehaviour
         titleTextRt.offsetMin = new Vector2(12f, 0f);
         titleTextRt.offsetMax = new Vector2(-44f, 0f);
 
+        if (appId != "todo")
+        {
+            var iconSprite = UiBuilder.LoadUi("TaskBar/" + appId);
+            if (iconSprite != null)
+            {
+                var icon = UiBuilder.Panel(titleImg.transform, "TitleIcon", Color.white);
+                UiBuilder.ApplySprite(icon, iconSprite);
+                icon.raycastTarget = false;
+                var irt = icon.rectTransform;
+                irt.anchorMin = new Vector2(0f, 0.5f);
+                irt.anchorMax = new Vector2(0f, 0.5f);
+                irt.pivot = new Vector2(0f, 0.5f);
+                irt.sizeDelta = new Vector2(28f, 28f);
+                irt.anchoredPosition = new Vector2(8f, 0f);
+                titleTextRt.offsetMin = new Vector2(42f, 0f);
+            }
+        }
+
         var close = UiBuilder.Button(titleImg.transform, "Close", UiBuilder.CloseBg);
         var closeRt = close.GetComponent<RectTransform>();
         closeRt.anchorMin = new Vector2(1f, 0.5f);

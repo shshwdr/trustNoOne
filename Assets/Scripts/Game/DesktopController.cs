@@ -480,29 +480,54 @@ public class DesktopController : Singleton<DesktopController>
         }
 
         int index = 0;
+        var shown = new HashSet<string>();
         foreach (var appId in iconOrder)
         {
-            if (!iconVisible.ContainsKey(appId) || !iconVisible[appId])
+            if (AddOpenTaskbarIcon(appId, index))
+            {
+                shown.Add(appId);
+                index++;
+            }
+        }
+        foreach (var kv in windows)
+        {
+            if (shown.Contains(kv.Key))
                 continue;
-            var btn = UiBuilder.Button(taskbar, "TB_" + appId, new Color(0.22f, 0.24f, 0.28f));
-            var rt = btn.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0f, 0.5f);
-            rt.anchorMax = new Vector2(0f, 0.5f);
-            rt.sizeDelta = new Vector2(48f, 48f);
-            rt.anchoredPosition = new Vector2(160f + index * 56f, 0f);
-            var icon = UiBuilder.Panel(btn.transform, "I", Color.white);
-            AppIconUtil.BindHover(icon, appId);
-            icon.preserveAspect = true;
-            UiBuilder.Stretch(icon.rectTransform);
-            if (AppHasUnread(appId))
-                UiBuilder.UnreadDot(icon.transform, 28f, new Vector2(1f, 1f));
-            var captured = appId;
-            UiBuilder.BindClick(btn, () => OpenApp(captured, resetToInitial: false));
-            index++;
+            if (AddOpenTaskbarIcon(kv.Key, index))
+                index++;
         }
 
         if (GameState.hasInitialized() && GameState.Instance.WindowsSecurityOffVisible)
             BuildWindowsSecurityTray();
+    }
+
+    bool AddOpenTaskbarIcon(string appId, int index)
+    {
+        if (!windows.TryGetValue(appId, out var window) || window == null || !window.gameObject.activeSelf)
+            return false;
+
+        var btn = UiBuilder.Button(taskbar, "TB_" + appId, Color.clear);
+        var rt = btn.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0.5f);
+        rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.sizeDelta = new Vector2(48f, 48f);
+        rt.anchoredPosition = new Vector2(160f + index * 56f, 0f);
+
+        var icon = UiBuilder.Panel(btn.transform, "I", Color.white);
+        icon.raycastTarget = false;
+        icon.preserveAspect = true;
+        UiBuilder.Stretch(icon.rectTransform);
+        var sprite = UiBuilder.LoadUi("TaskBar/" + appId);
+        if (sprite != null)
+            UiBuilder.ApplySprite(icon, sprite);
+        else
+            AppIconUtil.BindHover(icon, appId);
+
+        if (AppHasUnread(appId))
+            UiBuilder.UnreadDot(icon.transform, 28f, new Vector2(1f, 1f));
+        var captured = appId;
+        UiBuilder.BindClick(btn, () => OpenApp(captured, resetToInitial: false));
+        return true;
     }
 
     void BuildWindowsSecurityTray()
@@ -609,7 +634,9 @@ public class DesktopController : Singleton<DesktopController>
             inspect.Bind(inspectType, "");
         }
 
-        UiBuilder.BindClick(btn, () => OpenApp(appId, resetToInitial: true));
+        var open = btn.gameObject.AddComponent<DesktopIconClick>();
+        open.appId = appId;
+        open.resetToInitial = true;
     }
 
     static bool AppHasUnread(string appId)
@@ -730,6 +757,7 @@ public class DesktopController : Singleton<DesktopController>
             existing.Focus();
             if (resetToInitial)
                 ResetApp(appId);
+            RefreshTaskbar();
             return;
         }
 
@@ -745,6 +773,7 @@ public class DesktopController : Singleton<DesktopController>
         PlaceDefault(window, appId);
         MountApp(window, appId);
         window.Focus();
+        RefreshTaskbar();
     }
 
     public void FocusApp(string appId)
@@ -851,6 +880,7 @@ public class DesktopController : Singleton<DesktopController>
         if (!windows.TryGetValue(appId, out var window) || window == null)
             return;
         window.gameObject.SetActive(false);
+        RefreshTaskbar();
     }
 
     public void OnWindowFocused(string appId)
@@ -877,6 +907,31 @@ public class DesktopController : Singleton<DesktopController>
         OpenApp("web", resetToInitial: false);
         if (sessions.TryGetValue("web", out var session) && session.web != null)
             session.web.Navigate(url);
+    }
+}
+
+public class DesktopIconClick : MonoBehaviour, IPointerClickHandler
+{
+    public string appId;
+    public bool resetToInitial = true;
+    float lastClickAt = -10f;
+    const float DoubleClickWindow = 0.4f;
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+        if (GameState.hasInitialized() && GameState.Instance.AbnormalInspectArmed)
+            return;
+
+        float now = Time.unscaledTime;
+        bool doubleClick = eventData.clickCount >= 2 || (now - lastClickAt <= DoubleClickWindow);
+        lastClickAt = now;
+        if (!doubleClick)
+            return;
+        lastClickAt = -10f;
+        if (DesktopController.hasInitialized())
+            DesktopController.Instance.OpenApp(appId, resetToInitial);
     }
 }
 

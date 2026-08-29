@@ -1,8 +1,8 @@
 identifier,channel,sender,message,input,attachment,audio,image,visibleAfterMessage,visibleAfterOtherType,visibleAfterOtherIdentifier,time,visibleDay,delay,special
 1,b_findTeam,Fishfy,"Hi, latecomers, I'd like to make a 3D game about objects that come to life. Maybe even a multiplayer game, but I wouldn't see that as the ultimate goal; I just want to release something and keep calm.
-P.S.: Im using Godot and obvs. im searching for teammates",,,,,,,,12:20,,,
-2,b_findTeam,Simor,"looking for experienced 2d artist, dm for more info",,,,,,,,12:36,,,
-3,b_findTeam,whatarara,"Hello, I'm a kinda beginner programmer using Godot. There's 2 person on my team, me (programmer) and a composer, I'm looking for a 2d artist to help make our game (have a rough idea, but not much concrete yet). If any 2d artist want to work together, please DM me",,,,,,,,12:01,,,
+P.S.: Im using Godot and obvs. im searching for teammates",,,,,,,,,,,
+2,b_findTeam,Simor,"looking for experienced 2d artist, dm for more info",,,,,,,,,,,
+3,b_findTeam,whatarara,"Hello, I'm a kinda beginner programmer using Godot. There's 2 person on my team, me (programmer) and a composer, I'm looking for a 2d artist to help make our game (have a rough idea, but not much concrete yet). If any 2d artist want to work together, please DM me",,,,,,,,,,,
 4,b_findTeam,me,"Hi, I'm a Unity developer and I'm looking for artist and composer for my game. I havent decided what to make yet we can discuss. DM me if interested!","Hi, I'm a Unity developer and I'm looking for artist and composer",,,,,,,,,,
 5,announcements,Brackeys,"Hello everyone and welcome to the official Brackeys Discord server!
 
@@ -16,14 +16,6 @@ In ?Channels & Roles you can claim the special @Game Jam 2026.2 role! In ?jam_20
 The art for this jam is based on an art submission by Lara
 Just a month to go, then it's jam time! 
 PS: we have a speical secret side jam come with this jam, keep an eye and more info will be disclosed!",,,,,,,,,,,
-6,announcements,Brackeys,"Hey @everyone!
-The 16th official Brackeys Game Jam begins now!
-You get 1 week to create a game starting NOW.
-The theme for this jam is ... 
-Trust no one
-The jam does NOT include a 1 hour grace period. Be sure to leave proper time to submit your game, even if it's not perfect. If you make a submission in due time you can still update the game files to fix game breaking bugs after the deadline.
-This jam is sponsored by CrazyGames. 
-Happy jamming!",,,,,,,,,1,,
 7,Fishfy,Fishfy,Hi do you want to make a 3d game together? I'm working in Godot,,,,,6,,,,2,,
 8,Fishfy,me,Sorry I'm only looking for artist and composer now.,,,,,7,,,,2,,
 9,CREATOR Nom,CREATOR Nom,Hi I'm a 2d artist if you want to check my art here are some,,,,CREATOR Nom,,,,,2,,
@@ -95,7 +87,7 @@ r4,jam,nvdyam,"I'd think so, I've used AI alott, but not direct code",,,,,r3,,,,
 r5,jam,goll.,i am doing good but i fear i am bit behind on my game,,,,,,,,,1,,
 r6,jam,manchaVic,"I feel you, I'm so behind. My game looks terrible because it has no assets, the goal is to get all the mechanics done today, then grind with the art",,,,,,,,,1,,
 r7,jam,goll.,i am gonna need to figure out how to deal with sfx and music but thats future mes problem,,,,,,,,,1,,
-r8,jam,manchaVic,i will look for free shit,,,,preview1-large_8,,,,,1,,
+r8,jam,manchaVic,i will look for free stuff,,,,preview1-large_8,,,,,1,,
 f1,b_findTeam,Dan0skal,Looking for a 2D artist to help us with the UI and art. (Non-Pixel),,,,,,,,,1,,
 f2,b_findTeam,Dan0skal,offer still open guys,,,,,,,,,2,,
 aa1,announcements,Brackeys,"Hey @everyone!
@@ -115,3 +107,9 @@ r13,jam,penelin,Any one has something shows up in your desktop,,,,,r12,,,,3,,add
 r14,jam,Here199,No idea what are you talking about,,,,,r13,,,,3,,
 r15,jam,vsmanchen,how is the game jamming troops,,,,,r14,,,,3,,
 r16,jam,INM,"good, just got a lot to do",,,,preview1-large_7,r15,,,,3,,
+r17,jam,Velan,I'm doing it at this very moment,,,,cube-arc,r16,,,,3,,
+r19,jam,Abby,Cute,,,,,r18,,,,3,,
+r18,jam,Brit1999,"Visually, my game isn’t… the best, but I’ve got a solid gameplay loop and it goes with the theme",,,,,r17,,,,3,,
+r20,jam,Brit1999,What do you guys use to draw im thinking to start learning pixel art,,,,,r19,,,,3,,
+,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,

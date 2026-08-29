@@ -194,21 +194,21 @@ public class DiscordApp : MonoBehaviour
         irt.sizeDelta = new Vector2(-20f, InputH);
         composerCatcher = composerBg.gameObject.AddComponent<DiscordComposer>();
         composerCatcher.app = this;
-        composerText = UiBuilder.Label(composerBg.transform, "Draft", "Message", 15, TextMute, TextAnchor.MiddleLeft, true);
+        composerText = UiBuilder.Label(composerBg.transform, "Draft", "", 15, TextMute, TextAnchor.MiddleLeft, true);
         composerText.raycastTarget = false;
         composerText.rectTransform.anchorMin = Vector2.zero;
         composerText.rectTransform.anchorMax = Vector2.one;
-        composerText.rectTransform.offsetMin = new Vector2(12f, 4f);
+        composerText.rectTransform.offsetMin = new Vector2(20f, 4f);
         composerText.rectTransform.offsetMax = new Vector2(-12f, -4f);
 
-        caret = UiBuilder.Panel(composerText.transform, "Caret", TextMain);
+        caret = UiBuilder.Panel(composerBg.transform, "Caret", TextMain);
         caret.raycastTarget = false;
         var crt = caret.rectTransform;
         crt.anchorMin = new Vector2(0f, 0.18f);
         crt.anchorMax = new Vector2(0f, 0.82f);
         crt.pivot = new Vector2(0f, 0.5f);
-        crt.sizeDelta = new Vector2(1.5f, 0f);
-        crt.anchoredPosition = Vector2.zero;
+        crt.sizeDelta = new Vector2(2f, 0f);
+        crt.anchoredPosition = new Vector2(12f, 0f);
         caret.gameObject.SetActive(false);
 
         var scroll = UiBuilder.Scroll(chat, "Messages", out messageList);
@@ -767,8 +767,7 @@ public class DiscordApp : MonoBehaviour
             composerFocused = false;
             if (caret != null)
                 caret.gameObject.SetActive(false);
-            composerText.text = "Message #" + ChannelName();
-            composerText.color = new Color(0.38f, 0.40f, 0.43f);
+            composerText.text = "";
             return;
         }
 
@@ -782,6 +781,7 @@ public class DiscordApp : MonoBehaviour
             composerText.text = string.Join(" ", draftWords.Take(filledWords));
             composerText.color = TextMain;
         }
+        PlaceCaret();
     }
 
     string ChannelName()
@@ -837,13 +837,14 @@ public class DiscordApp : MonoBehaviour
         if (draft != null && !composerFocused && !string.IsNullOrEmpty(Input.inputString))
             FocusComposer();
 
-        if (composerFocused && draft != null)
+        if (draft != null)
         {
             caretBlink += Time.unscaledDeltaTime;
+            PlaceCaret();
             if (caret != null)
                 caret.gameObject.SetActive(Mathf.Repeat(caretBlink, 1f) < 0.53f);
-            PlaceCaret();
-            HandleComposerInput();
+            if (composerFocused)
+                HandleComposerInput();
         }
         else if (caret != null)
             caret.gameObject.SetActive(false);
@@ -853,12 +854,10 @@ public class DiscordApp : MonoBehaviour
     {
         if (caret == null || composerText == null)
             return;
-        float x = 0f;
+        float x = 12f;
         if (filledWords > 0)
-        {
-            x = composerText.preferredWidth;
-        }
-        caret.rectTransform.anchoredPosition = new Vector2(Mathf.Max(0f, x + 1f), 0f);
+            x = 20f + composerText.preferredWidth + 1f;
+        caret.rectTransform.anchoredPosition = new Vector2(Mathf.Max(12f, x), 0f);
     }
 
     public void HandleComposerInput()
