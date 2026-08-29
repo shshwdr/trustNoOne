@@ -256,6 +256,7 @@ public class DesktopController : Singleton<DesktopController>
             ShowToast("Finish today's ToDo list before calling it a day.");
             return;
         }
+        FmodAudio.PlaySfx(FmodAudio.SfxShutdown);
         int next = GameState.Instance.currentDay + 1;
         ShowDayOverlay(next, cheat: false);
     }

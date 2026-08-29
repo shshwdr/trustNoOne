@@ -69,7 +69,7 @@ MonoBehaviour:
   Path: Assets/FMOD/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639235942103325963
+  lastModified: 639236175118696408
   FileSizes: []
   Exists: 1
 --- !u!114 &-3458540182424713671
@@ -125,7 +125,7 @@ MonoBehaviour:
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 250
+  Length: 242
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -150,13 +150,17 @@ MonoBehaviour:
   - {fileID: 3738378396219293521}
   - {fileID: -8255972362632740348}
   - {fileID: 2554812772226012244}
+  - {fileID: 5864927083028692838}
+  - {fileID: 6452354095639420948}
+  - {fileID: 6687613209593105522}
+  - {fileID: 4048045972545707754}
   EditorParameters: []
   MasterBanks:
   - {fileID: -6900594784854976486}
   StringsBanks:
   - {fileID: 7175408441969839410}
   cacheVersion: 131860
-  cacheTime: 639235942103335983
+  cacheTime: 639236175118712104
   SerializableEventsDict:
   - key: event:/SX/sx_true_anomaly
     index: 0
@@ -174,6 +178,14 @@ MonoBehaviour:
     index: 6
   - key: event:/SX/sx_discord_notification
     index: 7
+  - key: event:/SX/sx_clippet_dialogue
+    index: 8
+  - key: event:/SX/sx_clippet_snooze
+    index: 9
+  - key: event:/SX/sx_todo_list
+    index: 10
+  - key: event:/SX/sx_shutdown
+    index: 11
 --- !u!114 &2554812772226012244
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -228,6 +240,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 6604
+--- !u!114 &4048045972545707754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_shutdown
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_shutdown
+  Guid:
+    Data1: -2082248714
+    Data2: 1280453731
+    Data3: -893415762
+    Data4: -535463734
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2117
 --- !u!114 &4595009244806181210
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -255,6 +294,87 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 1411
+--- !u!114 &5864927083028692838
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_clippet_dialogue
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_clippet_dialogue
+  Guid:
+    Data1: 756075633
+    Data2: 1119812072
+    Data3: -617984873
+    Data4: -39342526
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1411
+--- !u!114 &6452354095639420948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_clippet_snooze
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_clippet_snooze
+  Guid:
+    Data1: 71128526
+    Data2: 1273547384
+    Data3: -1809277512
+    Data4: 1761317391
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3477
+--- !u!114 &6687613209593105522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SX/sx_todo_list
+  m_EditorClassIdentifier: 
+  Path: event:/SX/sx_todo_list
+  Guid:
+    Data1: -1206735917
+    Data2: 1148445977
+    Data3: 797433999
+    Data4: 236988646
+  Banks:
+  - {fileID: -6900594784854976486}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1411
 --- !u!114 &7175408441969839410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270,10 +390,10 @@ MonoBehaviour:
   Path: Assets/FMOD/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639235942103335983
+  lastModified: 639236175118712104
   FileSizes:
   - Name: 
-    Value: 1138
+    Value: 1324
   Exists: 1
 --- !u!114 &9082963174428909963
 MonoBehaviour:
