@@ -92,6 +92,15 @@ public static class AppIconUtil
     }
 
     static Sprite windowsSecurityOffSprite;
+    static Sprite redXSprite;
+
+    public static Sprite RedX()
+    {
+        if (redXSprite != null)
+            return redXSprite;
+        redXSprite = LoadSprite("appIcon/Red X");
+        return redXSprite;
+    }
 
     public static Sprite WindowsSecurityOff()
     {

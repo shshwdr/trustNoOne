@@ -497,7 +497,7 @@ public class DesktopController : Singleton<DesktopController>
                 index++;
         }
 
-        if (GameState.hasInitialized() && GameState.Instance.WindowsSecurityOffVisible)
+        if (GameState.hasInitialized())
             BuildWindowsSecurityTray();
     }
 
@@ -548,8 +548,25 @@ public class DesktopController : Singleton<DesktopController>
         icon.rectTransform.offsetMin = new Vector2(4f, 4f);
         icon.rectTransform.offsetMax = new Vector2(-4f, -4f);
 
-        var inspect = tray.gameObject.AddComponent<DiscordInspectTarget>();
-        inspect.Bind("defendDisabled", "");
+        if (GameState.Instance.DefendDisabledActive)
+        {
+            var redXSprite = AppIconUtil.RedX();
+            if (redXSprite != null)
+            {
+                var redX = UiBuilder.Panel(tray.transform, "RedX", Color.white);
+                UiBuilder.ApplySprite(redX, redXSprite);
+                redX.raycastTarget = false;
+                var xRt = redX.rectTransform;
+                xRt.anchorMin = new Vector2(1f, 0f);
+                xRt.anchorMax = new Vector2(1f, 0f);
+                xRt.pivot = new Vector2(1f, 0f);
+                xRt.sizeDelta = new Vector2(22f, 22f);
+                xRt.anchoredPosition = new Vector2(-1f, 1f);
+            }
+
+            var inspect = tray.gameObject.AddComponent<DiscordInspectTarget>();
+            inspect.Bind("defendDisabled", "");
+        }
     }
 
     public void RefreshDesktopVisuals()
@@ -725,8 +742,7 @@ public class DesktopController : Singleton<DesktopController>
                 clippet.Say(clippetLine, foundAbnormal: true);
         }
 
-        if (GameState.Instance.WindowsSecurityOffVisible)
-            RefreshTaskbar();
+        RefreshTaskbar();
 
         FocusApp("todo");
         if (sessions.TryGetValue("todo", out var session) && session.todo != null)

@@ -21,7 +21,7 @@ public class GameState : Singleton<GameState>
     public const string FlagWindowsSecurityOff = "windowsSecurityOff";
     public const string FlagAddDesktopIcon = "addDesktopIcon";
 
-    public bool WindowsSecurityOffVisible => currentDay >= 2 && HasFlag(FlagWindowsSecurityOff);
+    public bool DefendDisabledActive => HasFlag(FlagWindowsSecurityOff);
     public bool ExtraDesktopIconVisible => HasFlag(FlagAddDesktopIcon);
 
     public enum InspectResult
@@ -420,9 +420,12 @@ public class GameState : Singleton<GameState>
             return InspectResult.AlreadyFound;
         }
 
+        if (match.type == "defendDisabled" && !HasFlag(FlagWindowsSecurityOff))
+            return InspectResult.Miss;
+
         foundAbnormals.Add(match.Key);
         AbnormalInspectArmed = false;
-        if (currentDay == 2)
+        if (match.type != "defendDisabled")
             SetFlag(FlagWindowsSecurityOff);
         return InspectResult.Found;
     }
