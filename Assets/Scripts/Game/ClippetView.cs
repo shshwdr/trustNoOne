@@ -282,6 +282,8 @@ public class ClippetView : MonoBehaviour
         if (index < 0 || index >= lines.Count)
             return;
 
+        FmodAudio.PlaySfx(FmodAudio.SfxClippetDialogue);
+
         var line = lines[index];
         waitingForLink = false;
         waitingForRestart = RequiresRestart(line);
@@ -698,6 +700,8 @@ public class ClippetView : MonoBehaviour
         if (sleepAt >= 0f && Time.unscaledTime >= sleepAt)
         {
             sleepAt = -1f;
+
+            FmodAudio.PlaySfx(FmodAudio.SfxClippetSnooze);
             PlayAnim(PrefixSleep);
         }
     }

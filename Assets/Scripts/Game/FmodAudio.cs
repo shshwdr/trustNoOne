@@ -16,6 +16,10 @@ public class FmodAudio : Singleton<FmodAudio>
     public const string SfxGmailNotification = "event:/SX/sx_gmail_notification";
     public const string SfxMouseClick = "event:/SX/sx_mouse_click";
     public const string SfxDiscordNotification = "event:/SX/sx_discord_notification";
+    public const string SfxClippetDialogue = "event:/SX/sx_clippet_dialogue";
+    public const string SfxClippetSnooze = "event:/SX/sx_clippet_snooze";
+    public const string SfxShutdown = "event:/SX/sx_shutdown";
+    public const string SfxTodoList = "event:/SX/sx_todo_list";
 
     const float TypingIdle = 0.3f;
 

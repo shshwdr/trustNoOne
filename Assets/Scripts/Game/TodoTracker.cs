@@ -56,6 +56,7 @@ public class TodoTracker : Singleton<TodoTracker>
                     continue;
 
                 completed.Add(todo.identifier);
+                FmodAudio.PlaySfx(FmodAudio.SfxTodoList);
                 changed = true;
                 progressed = true;
                 RunActions(todo.CompleteActions);
