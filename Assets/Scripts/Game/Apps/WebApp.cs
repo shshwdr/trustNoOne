@@ -95,7 +95,7 @@ public class WebApp : MonoBehaviour
         UiBuilder.Stretch(scroll.GetComponent<RectTransform>());
         scroll.GetComponent<Image>().color = Color.clear;
 
-        var title = UiBuilder.Label(content, "Title", "History", 20, UiBuilder.TextDark, TextAnchor.MiddleLeft);
+        var title = UiBuilder.Label(content, "Title", "History", 20, Color.white, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
         UiBuilder.Layout(title, 32f, 32f);
 

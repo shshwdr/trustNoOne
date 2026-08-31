@@ -1,4 +1,6 @@
 server,channelIdentifier,name
+brackeys,announcements,announcements
+brackeys,jam,jam_2026_2
 brackeys,b_findTeam,jam_find_a_team
 dm,composer,MatheusComposer
 dm,art2,potatotush
@@ -9,5 +11,3 @@ dm,Tess,Tess
 dm,pixixt,pixixt
 dm,breq_uhh,breq_uhh
 brackeys2026,f_general,general
-brackeys,jam,jam_2026_2
-brackeys,announcements,announcements

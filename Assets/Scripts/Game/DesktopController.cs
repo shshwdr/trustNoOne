@@ -934,8 +934,6 @@ public class DesktopIconClick : MonoBehaviour, IPointerClickHandler
 {
     public string appId;
     public bool resetToInitial = true;
-    float lastClickAt = -10f;
-    const float DoubleClickWindow = 0.4f;
 
     public void OnPointerClick(PointerEventData eventData)
     {
@@ -943,13 +941,6 @@ public class DesktopIconClick : MonoBehaviour, IPointerClickHandler
             return;
         if (GameState.hasInitialized() && GameState.Instance.AbnormalInspectArmed)
             return;
-
-        float now = Time.unscaledTime;
-        bool doubleClick = eventData.clickCount >= 2 || (now - lastClickAt <= DoubleClickWindow);
-        lastClickAt = now;
-        if (!doubleClick)
-            return;
-        lastClickAt = -10f;
         if (DesktopController.hasInitialized())
             DesktopController.Instance.OpenApp(appId, resetToInitial);
     }

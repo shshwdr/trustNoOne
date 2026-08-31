@@ -12,7 +12,7 @@ clickNoHint,You have found all abnormals. For now.,1,,Cli_Happy
 rightClick,Show me.,1,,Cli_Think
 noAbnormal,Hmm.. This place looks normal to me,1,,Cli_Negate
 abnormalAgain,I already took that one.,1,,Cli_Negate
-end,Why are you making a real game?,,,
+end,Why are you trying to make a real game?,,,
 ,"Oh, You joined the wrong jam",,,
 ,"No, this is not a jam about a game.",,,Cli_Negate
 ,I'm working for the jam Brandon's Real-time Awareness Challenge: Keep Evaluating Your Safety,,,

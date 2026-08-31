@@ -18,3 +18,4 @@ MonoBehaviour:
   clippetSleepDelay: 10
   clippetBubblePadRight: 35
   todoItemSpacing: 4
+  desktopColor: {r: 0.10460419, g: 0.49348548, b: 0.8113208, a: 1}

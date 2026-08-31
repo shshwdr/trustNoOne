@@ -38,6 +38,10 @@ public class GameConfig : ScriptableObject
     [Tooltip("Vertical space between ToDo rows.")]
     public float todoItemSpacing = 2f;
 
+    [Header("Desktop")]
+    [Tooltip("Desktop wallpaper / background color.")]
+    public Color desktopColor = new Color(0.18f, 0.42f, 0.62f);
+
     void ApplyDefaults()
     {
         defaultDiscordFollowUpDelay = 5f;
@@ -46,6 +50,7 @@ public class GameConfig : ScriptableObject
         clippetSleepDelay = 10f;
         clippetBubblePadRight = 60f;
         todoItemSpacing = 2f;
+        desktopColor = new Color(0.18f, 0.42f, 0.62f);
     }
 
     void OnEnable()

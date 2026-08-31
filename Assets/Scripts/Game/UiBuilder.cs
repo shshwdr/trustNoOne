@@ -5,7 +5,6 @@ using UnityEngine.UI;
 
 public static class UiBuilder
 {
-    public static readonly Color DesktopBg = new Color(0.18f, 0.42f, 0.62f);
     public static readonly Color WindowBg = new Color(0.93f, 0.93f, 0.94f);
     public static readonly Color TitleBar = new Color(0.22f, 0.22f, 0.24f);
     public static readonly Color TitleText = Color.white;
@@ -15,6 +14,10 @@ public static class UiBuilder
     public static readonly Color TodoYellow = new Color(1f, 0.92f, 0.4f);
     public static readonly Color RowBg = new Color(1f, 1f, 1f);
     public static readonly Color RowAlt = new Color(0.96f, 0.96f, 0.97f);
+
+    public static Color DesktopBg => GameConfig.Instance != null
+        ? GameConfig.Instance.desktopColor
+        : new Color(0.18f, 0.42f, 0.62f);
 
     static Font cachedFont;
 

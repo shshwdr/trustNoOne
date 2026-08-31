@@ -168,7 +168,7 @@ public class DiscordApp : MonoBehaviour
         ort.sizeDelta = new Vector2(7f, 7f);
         ort.anchoredPosition = new Vector2(3f, 3f);
 
-        var name = UiBuilder.Label(bar.transform, "Name", "Flavedo", 14, TextMain, TextAnchor.MiddleLeft);
+        var name = UiBuilder.Label(bar.transform, "Name", "Flavedo", 16, TextMain, TextAnchor.MiddleLeft);
         name.rectTransform.anchorMin = Vector2.zero;
         name.rectTransform.anchorMax = Vector2.one;
         name.rectTransform.offsetMin = new Vector2(44f, 0f);
@@ -179,7 +179,7 @@ public class DiscordApp : MonoBehaviour
     {
         var head = UiBuilder.Panel(chat, "Head", new Color(0.19f, 0.20f, 0.22f));
         UiBuilder.AnchorFillWidth(head.rectTransform, 0f, ChatHeadH);
-        chatTitle = UiBuilder.Label(head.transform, "Title", "# channel", 16, TextMain, TextAnchor.MiddleLeft);
+        chatTitle = UiBuilder.Label(head.transform, "Title", "# channel", 18, TextMain, TextAnchor.MiddleLeft);
         chatTitle.rectTransform.anchorMin = Vector2.zero;
         chatTitle.rectTransform.anchorMax = Vector2.one;
         chatTitle.rectTransform.offsetMin = new Vector2(12f, 0f);
@@ -194,7 +194,7 @@ public class DiscordApp : MonoBehaviour
         irt.sizeDelta = new Vector2(-20f, InputH);
         composerCatcher = composerBg.gameObject.AddComponent<DiscordComposer>();
         composerCatcher.app = this;
-        composerText = UiBuilder.Label(composerBg.transform, "Draft", "", 15, TextMute, TextAnchor.MiddleLeft, true);
+        composerText = UiBuilder.Label(composerBg.transform, "Draft", "", 17, TextMute, TextAnchor.MiddleLeft, true);
         composerText.raycastTarget = false;
         composerText.rectTransform.anchorMin = Vector2.zero;
         composerText.rectTransform.anchorMax = Vector2.one;
@@ -279,7 +279,7 @@ public class DiscordApp : MonoBehaviour
         ClearKids(channelList, "Me");
 
         var server = CSVLoader.Instance.discordServers.FirstOrDefault(s => s.identifier == currentServer);
-        var title = UiBuilder.Label(channelList, "ServerName", server != null ? server.name : "", 15, TextMain, TextAnchor.MiddleLeft);
+        var title = UiBuilder.Label(channelList, "ServerName", server != null ? server.name : "", 17, TextMain, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
         var trt = title.rectTransform;
         trt.anchorMin = new Vector2(0f, 1f);
@@ -300,7 +300,7 @@ public class DiscordApp : MonoBehaviour
             rt.pivot = new Vector2(0.5f, 1f);
             rt.sizeDelta = new Vector2(-12f, 28f);
             rt.anchoredPosition = new Vector2(0f, y);
-            var label = UiBuilder.Label(btn.transform, "N", "#  " + channel.name, 14, on ? TextMain : TextMute, TextAnchor.MiddleLeft);
+            var label = UiBuilder.Label(btn.transform, "N", "#  " + channel.name, 16, on ? TextMain : TextMute, TextAnchor.MiddleLeft);
             label.rectTransform.anchorMin = Vector2.zero;
             label.rectTransform.anchorMax = Vector2.one;
             label.rectTransform.offsetMin = new Vector2(8f, 0f);
@@ -405,7 +405,7 @@ public class DiscordApp : MonoBehaviour
         var images = msg.Images;
         var audios = msg.Audios;
         const float imgW = 240f;
-        float textH = Mathf.Max(28f, 18f + (msg.message ?? "").Length / 2.4f);
+        float textH = Mathf.Max(32f, 20f + (msg.message ?? "").Length / 2.4f);
         var sprites = new List<Sprite>();
         float imagesH = 0f;
         foreach (var imageName in images)
@@ -422,7 +422,7 @@ public class DiscordApp : MonoBehaviour
         }
         float audioH = audios.Count * 40f;
         float mediaH = imagesH + audioH;
-        float h = 30f + textH + mediaH;
+        float h = 32f + textH + mediaH;
 
         var row = UiBuilder.Panel(messageList, "M" + msg.identifier, Color.clear);
         UiBuilder.Layout(row, h, h);
@@ -436,7 +436,7 @@ public class DiscordApp : MonoBehaviour
         art.sizeDelta = new Vector2(32f, 32f);
         art.anchoredPosition = new Vector2(22f, -6f);
 
-        var name = UiBuilder.Label(row.transform, "N", AppIconUtil.DisplayName(msg.sender), 14, Color.white, TextAnchor.UpperLeft);
+        var name = UiBuilder.Label(row.transform, "N", AppIconUtil.DisplayName(msg.sender), 16, Color.white, TextAnchor.UpperLeft);
         name.fontStyle = FontStyle.Bold;
         name.rectTransform.anchorMin = new Vector2(0f, 1f);
         name.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -445,15 +445,15 @@ public class DiscordApp : MonoBehaviour
 
         if (!string.IsNullOrEmpty(msg.time))
         {
-            var time = UiBuilder.Label(row.transform, "T", msg.time, 11, TextMute, TextAnchor.UpperRight);
+            var time = UiBuilder.Label(row.transform, "T", msg.time, 13, TextMute, TextAnchor.UpperRight);
             time.rectTransform.anchorMin = new Vector2(1f, 1f);
             time.rectTransform.anchorMax = new Vector2(1f, 1f);
             time.rectTransform.pivot = new Vector2(1f, 1f);
-            time.rectTransform.sizeDelta = new Vector2(80f, 18f);
+            time.rectTransform.sizeDelta = new Vector2(80f, 20f);
             time.rectTransform.anchoredPosition = new Vector2(-8f, -4f);
         }
 
-        var body = UiBuilder.Label(row.transform, "B", "", 14, TextMain, TextAnchor.UpperLeft, true);
+        var body = UiBuilder.Label(row.transform, "B", "", 16, TextMain, TextAnchor.UpperLeft, true);
         body.raycastTarget = true;
         body.rectTransform.anchorMin = Vector2.zero;
         body.rectTransform.anchorMax = Vector2.one;
@@ -502,12 +502,12 @@ public class DiscordApp : MonoBehaviour
 
     void AddSystemMessageRow(DiscordMessageInfo msg)
     {
-        float textH = Mathf.Max(22f, 16f + (msg.message ?? "").Length / 3f);
+        float textH = Mathf.Max(26f, 18f + (msg.message ?? "").Length / 3f);
         float h = 12f + textH;
         var row = UiBuilder.Panel(messageList, "M" + msg.identifier, Color.clear);
         UiBuilder.Layout(row, h, h);
 
-        var body = UiBuilder.Label(row.transform, "B", msg.message ?? "", 13, SystemText, TextAnchor.MiddleLeft, true);
+        var body = UiBuilder.Label(row.transform, "B", msg.message ?? "", 15, SystemText, TextAnchor.MiddleLeft, true);
         body.fontStyle = FontStyle.Italic;
         body.raycastTarget = true;
         body.rectTransform.anchorMin = Vector2.zero;
@@ -541,7 +541,7 @@ public class DiscordApp : MonoBehaviour
             art.sizeDelta = new Vector2(32f, 32f);
             art.anchoredPosition = new Vector2(22f, -6f);
 
-            var name = UiBuilder.Label(row.transform, "N", AppIconUtil.DisplayName(msg.sender), 14, Color.white, TextAnchor.UpperLeft);
+            var name = UiBuilder.Label(row.transform, "N", AppIconUtil.DisplayName(msg.sender), 16, Color.white, TextAnchor.UpperLeft);
             name.fontStyle = FontStyle.Bold;
             name.rectTransform.anchorMin = new Vector2(0f, 1f);
             name.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -569,7 +569,7 @@ public class DiscordApp : MonoBehaviour
         irt.sizeDelta = new Vector2(56f, 56f);
         irt.anchoredPosition = new Vector2(14f, -14f);
 
-        var title = UiBuilder.Label(card.transform, "Name", serverName, 16, Color.white, TextAnchor.UpperLeft, true);
+        var title = UiBuilder.Label(card.transform, "Name", serverName, 18, Color.white, TextAnchor.UpperLeft, true);
         title.fontStyle = FontStyle.Bold;
         title.rectTransform.anchorMin = new Vector2(0f, 1f);
         title.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -583,7 +583,7 @@ public class DiscordApp : MonoBehaviour
         grt.pivot = new Vector2(0.5f, 0f);
         grt.sizeDelta = new Vector2(-28f, 36f);
         grt.anchoredPosition = new Vector2(0f, 12f);
-        var goLabel = UiBuilder.Label(go.transform, "L", "Go to Server", 15, Color.white, TextAnchor.MiddleCenter);
+        var goLabel = UiBuilder.Label(go.transform, "L", "Go to Server", 17, Color.white, TextAnchor.MiddleCenter);
         goLabel.fontStyle = FontStyle.Bold;
         var glrt = goLabel.rectTransform;
         glrt.anchorMin = Vector2.zero;
@@ -686,7 +686,7 @@ public class DiscordApp : MonoBehaviour
         names.RemoveAll(n => n == me);
         names.Insert(0, me);
 
-        var header = UiBuilder.Label(memberList, "H", "Members  " + names.Count, 13, TextMute, TextAnchor.MiddleLeft);
+        var header = UiBuilder.Label(memberList, "H", "Members  " + names.Count, 15, TextMute, TextAnchor.MiddleLeft);
         var hrt = header.rectTransform;
         hrt.anchorMin = new Vector2(0f, 1f);
         hrt.anchorMax = new Vector2(1f, 1f);
@@ -727,7 +727,7 @@ public class DiscordApp : MonoBehaviour
             UiBuilder.Layout(avatar, 22f, 22f);
             UiBuilder.LayoutWidth(avatar, 22f, 22f);
 
-            var name = UiBuilder.Label(row.transform, "N", person, 13, TextMain, TextAnchor.MiddleLeft, false);
+            var name = UiBuilder.Label(row.transform, "N", person, 15, TextMain, TextAnchor.MiddleLeft, false);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
             var nrt = name.rectTransform;
             nrt.anchorMin = new Vector2(0f, 0.5f);
